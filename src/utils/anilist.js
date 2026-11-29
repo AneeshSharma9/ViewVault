@@ -115,7 +115,7 @@ export const resolveAnilistEntryToTmdb = async (entry, apiKey) => {
             const res = await fetch(url);
             const data = await res.json();
             if (result.media_type === 'TV') {
-                agerating = data?.results?.US?.rating || null;
+                agerating = data?.results?.find(r => r.iso_3166_1 === 'US')?.rating || null;
             } else {
                 const usEntry = (data?.results || []).find(r => r.iso_3166_1 === 'US');
                 agerating = usEntry?.release_dates?.[0]?.certification || null;
@@ -131,16 +131,12 @@ export const resolveAnilistEntryToTmdb = async (entry, apiKey) => {
             imdbid = extData?.imdb_id || null;
         } catch (e) { imdbid = null; }
 
-        // Episode count for TV entries (sum across seasons)
+        // Episode count for TV entries. TMDB returns this on the show details
+        // response; /tv/{id}/seasons is not a valid endpoint.
         let numEpisodes = null;
         if (result.media_type === 'TV') {
-            try {
-                const seasonsUrl = `https://api.themoviedb.org/3/tv/${result.id}/seasons?api_key=${apiKey}&limit=100`;
-                const seasonsResponse = await fetch(seasonsUrl);
-                const seasonsData = await seasonsResponse.json();
-                const total = (seasonsData?.results || []).reduce((sum, s) => sum + (s.episode_count || 0), 0);
-                if (total > 0) numEpisodes = total;
-            } catch (e) { numEpisodes = null; }
+            const seasonTotal = (details?.seasons || []).reduce((sum, s) => sum + (s.episode_count || 0), 0);
+            numEpisodes = details?.number_of_episodes || seasonTotal || null;
         }
 
         const genres = (details?.genres || []).map(g => g.name).join(' • ');
@@ -156,7 +152,7 @@ export const resolveAnilistEntryToTmdb = async (entry, apiKey) => {
             title: result.title || result.name,
             year: releaseYear,
             poster_path: result.poster_path || null,
-            vote_average: result.vote_average ?? details?.vote_average ?? null,
+            vote_average: details?.vote_average ?? result.vote_average ?? null,
             runtime: details?.runtime ?? null,
             genres,
             releaseyear: releaseYear,
