@@ -19,6 +19,8 @@ import useMediaRatings from "../hooks/useMediaRatings";
 import axios from "axios";
 import { db } from "../utils/firebase";
 import { ref, push, update, remove } from "firebase/database";
+import { syncAnilistToVault, ANILIST_USER } from "../utils/anilist";
+import useAniListUser from "../hooks/useAniListUser";
 
 const Movies = () => {
     const [searchParams] = useSearchParams();
@@ -54,6 +56,9 @@ const Movies = () => {
     // Cross-source ratings (TMDB / IMDb / Rotten Tomatoes) for the vault cards
     const { ratings } = useMediaRatings(filteredMovies);
 
+    // Per-user AniList username setting
+    const { username: anilistUsername, saveUsername: saveAniListUsername } = useAniListUser();
+
     // Local UI State
     const [showExportModal, setShowExportModal] = useState(false);
     const [exportText, setExportText] = useState("");
@@ -77,6 +82,11 @@ const Movies = () => {
     const [itemToMove, setItemToMove] = useState(null);
     const [isMoving, setIsMoving] = useState(false);
     const [moveMessage, setMoveMessage] = useState("");
+
+    // AniList sync state
+    const [isAniListSyncing, setIsAniListSyncing] = useState(false);
+    const [anilistSyncStatus, setAnilistSyncStatus] = useState("");
+    const [anilistSyncResult, setAnilistSyncResult] = useState(null);
 
     // Vaults a movie can move to: default movie vault (unless we're in it) + custom movie vaults
     const moveDestinations = [
@@ -219,6 +229,31 @@ const Movies = () => {
         refreshData(true);
     };
 
+    const handleAniListSync = async (username = ANILIST_USER) => {
+        if (!uid || isAniListSyncing) return;
+        setIsAniListSyncing(true);
+        setAnilistSyncStatus("Syncing with AniList...");
+        try {
+            const result = await syncAnilistToVault({
+                uid,
+                listId,
+                type: 'movie',
+                username,
+                tmdbApiKey: process.env.REACT_APP_API_KEY,
+                existingTmdbIds: new Set((movies || []).map(m => m.movieid).filter(id => id != null).map(String)),
+                existingItems: (movies || []).filter(m => m.movieid != null).map(m => ({ id: m.id, tmdbId: m.movieid })),
+            });
+            setAnilistSyncResult(result);
+            setAnilistSyncStatus(
+                `AniList sync complete: added ${result.added}, skipped ${result.skipped} (already in vault)${result.failed ? `, failed to match ${result.failed}` : ''}.`
+            );
+            if (result.added > 0) refreshData(true);
+        } catch (error) {
+            setAnilistSyncStatus(`AniList sync failed: ${error?.message || 'unknown error'}`);
+        }
+        setIsAniListSyncing(false);
+    };
+
     const exportVault = () => {
         const content = movies.map(m => `${m.name}${m.releaseyear ? ` (${m.releaseyear})` : ""} ${m.watched ? "[x]" : "[]"}${m.user_rating ? ` {${m.user_rating}}` : ""}`).join("\n");
         setExportText(content);
@@ -327,6 +362,13 @@ const Movies = () => {
                             addLink="./searchmovie"
                             onGetRecommendations={() => navigate(`/vaultrecommendations?type=movie${listId ? `&list=${listId}` : ''}`)}
                             recommendDisabled={movies.length === 0}
+                            onAniListSyncList={handleAniListSync}
+                            isAniListSyncing={isAniListSyncing}
+                            anilistSyncStatus={anilistSyncStatus}
+                            anilistSyncResult={anilistSyncResult}
+                            listName={listName}
+                            anilistUsername={anilistUsername}
+                            anilistSaveUsername={saveAniListUsername}
                             searchQuery={searchQuery}
                             onSearchChange={setSearchQuery}
                         />

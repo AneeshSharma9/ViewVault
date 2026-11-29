@@ -1,4 +1,5 @@
-import React from 'react';
+import React, { useState } from 'react';
+import AniListSyncModal from './AniListSyncModal';
 
 const MediaFilters = ({
     sortBy,
@@ -25,8 +26,16 @@ const MediaFilters = ({
     searchQuery = '',
     onSearchChange,
     onGetRecommendations,
-    recommendDisabled = false
+    recommendDisabled = false,
+    onAniListSyncList,
+    isAniListSyncing = false,
+    anilistSyncStatus = "",
+    anilistSyncResult = null,
+    listName = "",
+    anilistUsername = "",
+    anilistSaveUsername = null
 }) => {
+    const [showAniListModal, setShowAniListModal] = useState(false);
     return (
         <>
         <div className="mb-3 d-flex flex-column flex-md-row justify-content-between gap-3 fade-in">
@@ -120,6 +129,23 @@ const MediaFilters = ({
                                 <li><hr className="dropdown-divider opacity-10" /></li>
                             </>
                         )}
+                        {onAniListSyncList && (
+                            <>
+                                <li>
+                                    <button
+                                        className="dropdown-item py-2"
+                                        onClick={() => setShowAniListModal(true)}
+                                        disabled={isAniListSyncing}
+                                    >
+                                        {isAniListSyncing
+                                            ? <span className="spinner-border spinner-border-sm me-2" role="status" aria-hidden="true"></span>
+                                            : "🔄 "}
+                                        {isAniListSyncing ? "Syncing with AniList..." : "Sync with AniList"}
+                                    </button>
+                                </li>
+                                <li><hr className="dropdown-divider opacity-10" /></li>
+                            </>
+                        )}
                         <li><button className="dropdown-item py-2" onClick={onImport}>Import Vault</button></li>
                         <li><button className="dropdown-item py-2" onClick={onExport}>Export Vault</button></li>
                         <li><hr className="dropdown-divider opacity-10" /></li>
@@ -169,6 +195,17 @@ const MediaFilters = ({
                     </span>
                 </div>
             )}
+            <AniListSyncModal
+                show={showAniListModal}
+                onHide={() => setShowAniListModal(false)}
+                onSync={onAniListSyncList}
+                isSyncing={isAniListSyncing}
+                syncStatus={anilistSyncStatus}
+                syncResult={anilistSyncResult}
+                listName={listName}
+                username={anilistUsername}
+                onSaveUsername={anilistSaveUsername}
+            />
         </>
     );
 };

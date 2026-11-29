@@ -19,6 +19,8 @@ import useMediaRatings from "../hooks/useMediaRatings";
 import axios from "axios";
 import { db } from "../utils/firebase";
 import { ref, push, update, remove } from "firebase/database";
+import { syncAnilistToVault, ANILIST_USER } from "../utils/anilist";
+import useAniListUser from "../hooks/useAniListUser";
 
 const Tvshows = () => {
     const [searchParams] = useSearchParams();
@@ -54,6 +56,9 @@ const Tvshows = () => {
     // Cross-source ratings (TMDB / IMDb / Rotten Tomatoes) for the vault cards
     const { ratings } = useMediaRatings(filteredShows);
 
+    // Per-user AniList username setting
+    const { username: anilistUsername, saveUsername: saveAniListUsername } = useAniListUser();
+
     // Local UI State
     const [showExportModal, setShowExportModal] = useState(false);
     const [exportText, setExportText] = useState("");
@@ -77,6 +82,11 @@ const Tvshows = () => {
     const [itemToMove, setItemToMove] = useState(null);
     const [isMoving, setIsMoving] = useState(false);
     const [moveMessage, setMoveMessage] = useState("");
+
+    // AniList sync state
+    const [isAniListSyncing, setIsAniListSyncing] = useState(false);
+    const [anilistSyncStatus, setAnilistSyncStatus] = useState("");
+    const [anilistSyncResult, setAnilistSyncResult] = useState(null);
 
     // Vaults a show can move to: default TV vault (unless we're in it) + custom TV vaults
     const moveDestinations = [
@@ -109,6 +119,31 @@ const Tvshows = () => {
         }
         setItemToMove(null);
         setTimeout(() => setMoveMessage(""), 4000);
+    };
+
+    const handleAniListSync = async (username = ANILIST_USER) => {
+        if (!uid || isAniListSyncing) return;
+        setIsAniListSyncing(true);
+        setAnilistSyncStatus("Syncing with AniList...");
+        try {
+            const result = await syncAnilistToVault({
+                uid,
+                listId,
+                type: 'tv',
+                username,
+                tmdbApiKey: process.env.REACT_APP_API_KEY,
+                existingTmdbIds: new Set((shows || []).map(s => s.tvshowid).filter(id => id != null).map(String)),
+                existingItems: (shows || []).filter(s => s.tvshowid != null).map(s => ({ id: s.id, tmdbId: s.tvshowid })),
+            });
+            setAnilistSyncResult(result);
+            setAnilistSyncStatus(
+                `AniList sync complete: added ${result.added}, skipped ${result.skipped} (already in vault)${result.failed ? `, failed to match ${result.failed}` : ''}.`
+            );
+            if (result.added > 0) refreshData(true);
+        } catch (error) {
+            setAnilistSyncStatus(`AniList sync failed: ${error?.message || 'unknown error'}`);
+        }
+        setIsAniListSyncing(false);
     };
 
     // Filter shows by search query
@@ -320,6 +355,13 @@ const Tvshows = () => {
                             addLink="./searchtv"
                             onGetRecommendations={() => navigate(`/vaultrecommendations?type=tv${listId ? `&list=${listId}` : ''}`)}
                             recommendDisabled={shows.length === 0}
+                            onAniListSyncList={handleAniListSync}
+                            isAniListSyncing={isAniListSyncing}
+                            anilistSyncStatus={anilistSyncStatus}
+                            anilistSyncResult={anilistSyncResult}
+                            listName={listName}
+                            anilistUsername={anilistUsername}
+                            anilistSaveUsername={saveAniListUsername}
                             searchQuery={searchQuery}
                             onSearchChange={setSearchQuery}
                         />
