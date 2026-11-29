@@ -184,7 +184,7 @@ const MediaCard = ({
                     )}
                     {tmdbScore > 0 && (
                         <span className={`${getTextColorClass(tmdbScore)} fw-bold`}>
-                            ⭐ {(tmdbScore * 10).toFixed(1)}% Score
+                            🎯 {(tmdbScore * 10).toFixed(1)}% Score
                         </span>
                     )}
                     {imdbPercent && (

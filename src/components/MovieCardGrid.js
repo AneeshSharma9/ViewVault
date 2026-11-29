@@ -16,7 +16,7 @@ const MovieCardGrid = ({ movies, genres, movieRatings, addedMovies, customVaults
         const textDark = percent != null && percent < 70 && percent >= 50;
         return (
             <div className={`grid-rating-badge shadow-sm ${bg} ${textDark ? 'text-dark' : 'text-white'}`}>
-                ⭐ {(percent ?? 0).toFixed(0)}%
+                🎯 {(percent ?? 0).toFixed(0)}%
             </div>
         );
     };
@@ -77,7 +77,7 @@ const MovieCardGrid = ({ movies, genres, movieRatings, addedMovies, customVaults
                                     <div className="d-flex flex-wrap align-items-center gap-2 mb-2">
                                         {ratings[movie.id].tmdb != null && ratings[movie.id].tmdb > 0 && (
                                             <span className={`badge rounded-pill ${toScorePercent(ratings[movie.id].tmdb).badgeClass}`} style={{ fontSize: '0.75rem' }} title="TMDB rating">
-                                                ⭐ TMDB {(ratings[movie.id].tmdb * 10).toFixed(0)}%
+                                                🎯 TMDB {(ratings[movie.id].tmdb * 10).toFixed(0)}%
                                             </span>
                                         )}
                                         {ratings[movie.id].imdb != null && (
