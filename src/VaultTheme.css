@@ -800,6 +800,13 @@ h1, h2, h3, h4, h5, .display-1, button {
   border-color: rgba(255, 255, 255, 0.1);
 }
 
+.topnav-divider {
+  width: 1px;
+  height: 22px;
+  margin: 0 0.4rem;
+  background: rgba(255, 255, 255, 0.2);
+}
+
 /* ---------- Actions (right side) ---------- */
 .topnav-actions {
   display: flex;
@@ -1195,6 +1202,10 @@ html:not(.dark-mode) .topnav-dropdown .dropdown-item.active {
 
 html:not(.dark-mode) .topnav-dropdown .dropdown-divider {
   border-color: rgba(0, 0, 0, 0.1);
+}
+
+html:not(.dark-mode) .topnav-divider {
+  background: rgba(0, 0, 0, 0.15);
 }
 
 html:not(.dark-mode) .topnav-create {

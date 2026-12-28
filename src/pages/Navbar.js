@@ -62,10 +62,26 @@ const Navbar = () => {
 
     const navLinkClass = ({ isActive }) => `topnav-link${isActive ? ' active' : ''}`;
 
+    const searchToggleClass = () => {
+        const onSearchPage = location.pathname === '/searchmovie' || location.pathname === '/searchtv';
+        return `topnav-link dropdown-toggle${onSearchPage ? ' active' : ''}`;
+    };
+
+    const vaultsToggleClass = () => {
+        const onVaultPage = location.pathname === '/movies' || location.pathname === '/tvshows';
+        return `topnav-link dropdown-toggle${onVaultPage ? ' active' : ''}`;
+    };
+
     const defaultVaultLinkClass = (targetType) => ({ isActive }) => {
         const listId = new URLSearchParams(location.search).get('list');
         const isActiveTarget = isActive && !listId && location.pathname === `/${targetType}`;
         return `topnav-link${isActiveTarget ? ' active' : ''}`;
+    };
+
+    const defaultVaultDropdownClass = (targetType) => ({ isActive }) => {
+        const listId = new URLSearchParams(location.search).get('list');
+        const isActiveTarget = isActive && !listId && location.pathname === `/${targetType}`;
+        return `dropdown-item${isActiveTarget ? ' active' : ''}`;
     };
 
     const customVaultLinkClass = (vault) => ({ isActive }) => {
@@ -133,25 +149,27 @@ const Navbar = () => {
                 {/* Desktop nav links */}
                 <nav className="topnav-links d-none d-lg-flex">
                     <div className="topnav-dropdown">
-                        <button className="topnav-link dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false">
-                            Discover
+                        <button className={searchToggleClass()} type="button" data-bs-toggle="dropdown" aria-expanded="false">
+                            Search
                         </button>
                         <ul className="dropdown-menu">
                             <li><NavLink to="/searchmovie" className="dropdown-item">Search Movies</NavLink></li>
                             <li><NavLink to="/searchtv" className="dropdown-item">Search TV</NavLink></li>
-                            <li><hr className="dropdown-divider opacity-10" /></li>
-                            <li><NavLink to="/movienyte" className="dropdown-item">MovieNyte&trade;</NavLink></li>
                         </ul>
                     </div>
 
-                    <NavLink to="/movies" className={defaultVaultLinkClass('movies')}>Movies</NavLink>
-                    <NavLink to="/tvshows" className={defaultVaultLinkClass('tvshows')}>TV Shows</NavLink>
+                    <NavLink to="/movienyte" className={navLinkClass}>MovieNyte&trade;</NavLink>
+
+                    <span className="topnav-divider" aria-hidden="true" />
 
                     <div className="topnav-dropdown">
-                        <button className="topnav-link dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false">
-                            Vaults
+                        <button className={vaultsToggleClass()} type="button" data-bs-toggle="dropdown" aria-expanded="false">
+                            My Vaults
                         </button>
                         <ul className="dropdown-menu" style={{ maxHeight: '320px', overflowY: 'auto' }}>
+                            <li><NavLink to="/movies" className={defaultVaultDropdownClass('movies')}>{getTypeIcon('movies')} Movies</NavLink></li>
+                            <li><NavLink to="/tvshows" className={defaultVaultDropdownClass('tvshows')}>{getTypeIcon('tvshows')} TV Shows</NavLink></li>
+                            <li><hr className="dropdown-divider opacity-10" /></li>
                             {customVaults.length > 0 ? (
                                 customVaults.map(vault => (
                                     <li key={vault.id}>
@@ -195,13 +213,14 @@ const Navbar = () => {
                 {mobileOpen && (
                     <div className="topnav-mobile d-lg-none navbar-bg">
                         <nav className="topnav-mobile-links">
-                            <div className="topnav-mobile-sep">Discover</div>
+                            <div className="topnav-mobile-sep">Search</div>
                             <NavLink to="/searchmovie" className={navLinkClass} onClick={handleNavClick}>Search Movies</NavLink>
                             <NavLink to="/searchtv" className={navLinkClass} onClick={handleNavClick}>Search TV</NavLink>
+                            <div className="topnav-mobile-sep">Tools</div>
                             <NavLink to="/movienyte" className={navLinkClass} onClick={handleNavClick}>MovieNyte&trade;</NavLink>
-                            <div className="topnav-mobile-sep">Vaults</div>
-                            <NavLink to="/movies" className={defaultVaultLinkClass('movies')} onClick={handleNavClick}>🎬 Movies</NavLink>
-                            <NavLink to="/tvshows" className={defaultVaultLinkClass('tvshows')} onClick={handleNavClick}>📺 TV Shows</NavLink>
+                            <div className="topnav-mobile-sep">My Vaults</div>
+                            <NavLink to="/movies" className={defaultVaultLinkClass('movies')} onClick={handleNavClick}>{getTypeIcon('movies')} Movies</NavLink>
+                            <NavLink to="/tvshows" className={defaultVaultLinkClass('tvshows')} onClick={handleNavClick}>{getTypeIcon('tvshows')} TV Shows</NavLink>
                             {customVaults.length > 0 ? (
                                 customVaults.map(vault => (
                                     <NavLink
