@@ -770,6 +770,9 @@ h1, h2, h3, h4, h5, .display-1, button {
 }
 
 .topnav-dropdown .dropdown-menu {
+  top: 100%;
+  left: 0;
+  margin-top: 0.2rem;
   min-width: 210px;
   background-color: #111318 !important;
   border: 2px solid rgba(var(--secondary-rgb), 0.5) !important;

@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { auth, db, signInWithGooglePopup } from "../utils/firebase";
 import { signOut } from "firebase/auth";
 import { useTheme } from "../context/ThemeContext";
@@ -11,6 +11,9 @@ const Navbar = () => {
     const [uid, setUid] = useState(null);
     const [authLoading, setAuthLoading] = useState(true);
     const [mobileOpen, setMobileOpen] = useState(false);
+    const [openDropdown, setOpenDropdown] = useState(null);
+    const desktopNavRef = useRef(null);
+    const dropdownTimerRef = useRef(null);
     const [showCreateModal, setShowCreateModal] = useState(false);
     const [newListName, setNewListName] = useState("");
     const [newListType, setNewListType] = useState("movies");
@@ -51,6 +54,66 @@ const Navbar = () => {
     };
 
     const handleNavClick = () => setMobileOpen(false);
+
+    const clearDropdownTimer = () => {
+        if (dropdownTimerRef.current) {
+            clearTimeout(dropdownTimerRef.current);
+            dropdownTimerRef.current = null;
+        }
+    };
+
+    // Desktop hover open/close — restricted to mouse pointers so touch taps
+    // fall through to the click handler instead of double-toggling.
+    const handleDropdownEnter = (e, name) => {
+        if (e.pointerType !== 'mouse') return;
+        clearDropdownTimer();
+        setOpenDropdown(name);
+    };
+
+    const handleDropdownLeave = (e) => {
+        if (e.pointerType !== 'mouse') return;
+        clearDropdownTimer();
+        dropdownTimerRef.current = setTimeout(() => {
+            setOpenDropdown(null);
+            dropdownTimerRef.current = null;
+        }, 200);
+    };
+
+    const toggleDropdown = (name) => {
+        clearDropdownTimer();
+        setOpenDropdown(prev => (prev === name ? null : name));
+    };
+
+    const closeDropdowns = () => {
+        clearDropdownTimer();
+        setOpenDropdown(null);
+    };
+
+    // Close open dropdown on route change, outside click, or Escape
+    useEffect(() => {
+        closeDropdowns();
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [location.pathname, location.search]);
+
+    useEffect(() => {
+        if (!openDropdown) return undefined;
+        const handleOutsideClick = (e) => {
+            if (desktopNavRef.current && !desktopNavRef.current.contains(e.target)) {
+                setOpenDropdown(null);
+            }
+        };
+        const handleEscape = (e) => {
+            if (e.key === 'Escape') setOpenDropdown(null);
+        };
+        document.addEventListener('click', handleOutsideClick);
+        document.addEventListener('keydown', handleEscape);
+        return () => {
+            document.removeEventListener('click', handleOutsideClick);
+            document.removeEventListener('keydown', handleEscape);
+        };
+    }, [openDropdown]);
+
+    useEffect(() => () => clearTimeout(dropdownTimerRef.current), []);
 
     const getTypeIcon = (type) => {
         switch (type) {
@@ -147,14 +210,24 @@ const Navbar = () => {
                 </a>
 
                 {/* Desktop nav links */}
-                <nav className="topnav-links d-none d-lg-flex">
-                    <div className="topnav-dropdown">
-                        <button className={searchToggleClass()} type="button" data-bs-toggle="dropdown" aria-expanded="false">
+                <nav className="topnav-links d-none d-lg-flex" ref={desktopNavRef}>
+                    <div
+                        className={`topnav-dropdown${openDropdown === 'search' ? ' show' : ''}`}
+                        onPointerEnter={(e) => handleDropdownEnter(e, 'search')}
+                        onPointerLeave={handleDropdownLeave}
+                    >
+                        <button
+                            className={searchToggleClass()}
+                            type="button"
+                            aria-haspopup="true"
+                            aria-expanded={openDropdown === 'search'}
+                            onClick={() => toggleDropdown('search')}
+                        >
                             Search
                         </button>
-                        <ul className="dropdown-menu">
-                            <li><NavLink to="/searchmovie" className="dropdown-item">Search Movies</NavLink></li>
-                            <li><NavLink to="/searchtv" className="dropdown-item">Search TV</NavLink></li>
+                        <ul className={`dropdown-menu${openDropdown === 'search' ? ' show' : ''}`}>
+                            <li><NavLink to="/searchmovie" className="dropdown-item" onClick={closeDropdowns}>Search Movies</NavLink></li>
+                            <li><NavLink to="/searchtv" className="dropdown-item" onClick={closeDropdowns}>Search TV</NavLink></li>
                         </ul>
                     </div>
 
@@ -162,13 +235,23 @@ const Navbar = () => {
 
                     <span className="topnav-divider" aria-hidden="true" />
 
-                    <div className="topnav-dropdown">
-                        <button className={vaultsToggleClass()} type="button" data-bs-toggle="dropdown" aria-expanded="false">
+                    <div
+                        className={`topnav-dropdown${openDropdown === 'vaults' ? ' show' : ''}`}
+                        onPointerEnter={(e) => handleDropdownEnter(e, 'vaults')}
+                        onPointerLeave={handleDropdownLeave}
+                    >
+                        <button
+                            className={vaultsToggleClass()}
+                            type="button"
+                            aria-haspopup="true"
+                            aria-expanded={openDropdown === 'vaults'}
+                            onClick={() => toggleDropdown('vaults')}
+                        >
                             My Vaults
                         </button>
-                        <ul className="dropdown-menu" style={{ maxHeight: '320px', overflowY: 'auto' }}>
-                            <li><NavLink to="/movies" className={defaultVaultDropdownClass('movies')}>{getTypeIcon('movies')} Movies</NavLink></li>
-                            <li><NavLink to="/tvshows" className={defaultVaultDropdownClass('tvshows')}>{getTypeIcon('tvshows')} TV Shows</NavLink></li>
+                        <ul className={`dropdown-menu${openDropdown === 'vaults' ? ' show' : ''}`} style={{ maxHeight: '320px', overflowY: 'auto' }}>
+                            <li><NavLink to="/movies" className={defaultVaultDropdownClass('movies')} onClick={closeDropdowns}>{getTypeIcon('movies')} Movies</NavLink></li>
+                            <li><NavLink to="/tvshows" className={defaultVaultDropdownClass('tvshows')} onClick={closeDropdowns}>{getTypeIcon('tvshows')} TV Shows</NavLink></li>
                             <li><hr className="dropdown-divider opacity-10" /></li>
                             {customVaults.length > 0 ? (
                                 customVaults.map(vault => (
@@ -176,6 +259,7 @@ const Navbar = () => {
                                         <NavLink
                                             to={`/${vault.type === 'movies' ? 'movies' : 'tvshows'}?list=${vault.id}`}
                                             className={customVaultDropdownClass(vault)}
+                                            onClick={closeDropdowns}
                                         >
                                             {getTypeIcon(vault.type)} {vault.name}
                                         </NavLink>
