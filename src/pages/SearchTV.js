@@ -5,6 +5,7 @@ import { ref, push, get } from "firebase/database";
 import { useLocation } from "react-router-dom";
 import Footer from "./Footer";
 import MovieCardGrid from "../components/MovieCardGrid";
+import LoadingCardGrid from "../components/LoadingCardGrid";
 import useMediaRatings from "../hooks/useMediaRatings";
 
 
@@ -22,6 +23,8 @@ const SearchTV = () => {
     const [totalPages, setTotalPages] = useState(1);
     const [isFetchingMore, setIsFetchingMore] = useState(false);
     const [hasSearched, setHasSearched] = useState(false);
+    const [error, setError] = useState("");
+    const [selectedGenre, setSelectedGenre] = useState("");
 
     // Cross-source ratings (TMDB / IMDb / Rotten Tomatoes) for the result cards
     const { ratings } = useMediaRatings(searchResults);
@@ -33,6 +36,7 @@ const SearchTV = () => {
                 const query = location.state.query.trim();
                 setIsLoading(true);
                 setHasSearched(true);
+                setError("");
                 setSearchResults([]);
                 setCurrentPage(1);
                 try {
@@ -48,6 +52,7 @@ const SearchTV = () => {
                 } catch (error) {
                     console.error('Error searching TV shows:', error);
                     setSearchResults([]);
+                    setError('TMDB search failed for this query. Check your connection and retry.');
                 } finally {
                     setIsLoading(false);
                 }
@@ -162,6 +167,7 @@ const SearchTV = () => {
         if (!searchQuery.trim()) return;
         setIsLoading(true);
         setHasSearched(true);
+        setError("");
         setSearchResults([]);
         setCurrentPage(1);
         try {
@@ -176,6 +182,7 @@ const SearchTV = () => {
             setTotalPages(response.data.total_pages);
         } catch (error) {
             console.error('Error fetching shows:', error);
+            setError('TMDB search request failed. Check your connection and try again.');
         }
         setIsLoading(false);
     };
@@ -183,6 +190,7 @@ const SearchTV = () => {
     const loadMoreTV = async () => {
         if (currentPage >= totalPages) return;
         setIsFetchingMore(true);
+        setError("");
         const nextPage = currentPage + 1;
         try {
             const response = await axios.get(`https://api.themoviedb.org/3/search/tv`, {
@@ -196,6 +204,7 @@ const SearchTV = () => {
             setCurrentPage(nextPage);
         } catch (error) {
             console.error('Error fetching more shows:', error);
+            setError('Could not load the next page of TMDB results. Try again.');
         }
         setIsFetchingMore(false);
     };
@@ -276,98 +285,125 @@ const SearchTV = () => {
         }
     };
 
-    const handleKeyDown = (event) => {
-        if (event.key === 'Enter') {
-            searchTV();
-        }
-    };
-
     const handleInputFocus = () => {
         inputRef.current.select();
     };
 
+    const visibleResults = selectedGenre
+        ? searchResults.filter(show => show.genre_ids?.includes(Number(selectedGenre)))
+        : searchResults;
+    const selectedGenreName = genres.find(genre => String(genre.id) === selectedGenre)?.name;
+    const showNoResults = hasSearched && !error && visibleResults.length === 0;
 
     return (
-        <div className="">
-            <div className="search-hero">
-                <div className="container">
-                    <h1 className="search-title-premium animate-fade-in">Find TV Shows</h1>
-                    <div className="search-container-premium animate-slide-up">
-                        <div className="search-wrapper-premium">
-                            <input
-                                type="text"
-                                className="search-input-premium"
-                                placeholder="Enter show title..."
-                                ref={inputRef}
-                                value={searchQuery}
-                                onChange={(e) => setSearchQuery(e.target.value)}
-                                onKeyDown={handleKeyDown}
-                                onFocus={handleInputFocus}
-                            />
+        <div className="vv-page">
+            <header className="vv-page-head vv-enter">
+                <div>
+                    <p className="vv-kicker vv-kicker--accent">Search TMDB</p>
+                    <h1 className="vv-page-title">Search TV Shows</h1>
+                    <p className="vv-page-subtitle">Find a film or series by title and save it to a vault.</p>
+                </div>
+                <span className="vv-page-count">
+                    {isLoading
+                        ? 'Searching…'
+                        : hasSearched
+                            ? `${visibleResults.length} ${visibleResults.length === 1 ? 'result' : 'results'}`
+                            : 'Ready to search'}
+                </span>
+            </header>
+
+            <form
+                className="vv-toolbar"
+                onSubmit={(event) => {
+                    event.preventDefault();
+                    handleSearch();
+                }}
+            >
+                <input
+                    type="text"
+                    className="vv-input vv-toolbar-search"
+                    placeholder="Enter a TV show title…"
+                    aria-label="TV show title"
+                    ref={inputRef}
+                    value={searchQuery}
+                    onChange={(e) => setSearchQuery(e.target.value)}
+                    onFocus={handleInputFocus}
+                />
+                <select
+                    className="vv-input vv-select"
+                    aria-label="Filter results by genre"
+                    value={selectedGenre}
+                    onChange={(e) => setSelectedGenre(e.target.value)}
+                >
+                    <option value="">All genres</option>
+                    {genres.map(genre => (
+                        <option key={genre.id} value={genre.id}>{genre.name}</option>
+                    ))}
+                </select>
+                <button type="submit" className="vv-btn vv-btn--primary">Search</button>
+            </form>
+
+            {error && (
+                <div className="vv-error-banner" role="alert">
+                    {error}{' '}
+                    <button type="button" className="vv-btn--link" onClick={handleSearch}>Retry</button>
+                </div>
+            )}
+
+            {isLoading && <LoadingCardGrid note="Searching TMDB for TV shows…" cards={4} />}
+
+            {!isLoading && !hasSearched && (
+                <div className="vv-empty">
+                    <p className="vv-kicker">Start a search</p>
+                    <h2 className="vv-empty-title">Search the TV catalogue</h2>
+                    <p className="vv-empty-copy">
+                        Type a title to search TMDB, optionally narrow results by genre, and choose a vault to save it to.
+                    </p>
+                </div>
+            )}
+
+            {!isLoading && showNoResults && (
+                <div className="vv-empty">
+                    <p className="vv-kicker">No matches</p>
+                    <h2 className="vv-empty-title">
+                        No TV shows matched "{searchQuery.trim()}"{selectedGenreName ? ` in ${selectedGenreName}` : ''}
+                    </h2>
+                    <p className="vv-empty-copy">
+                        Check the spelling, try another title, or select All genres to widen the results.
+                    </p>
+                </div>
+            )}
+
+            {!isLoading && visibleResults.length > 0 && (
+                <>
+                    <MovieCardGrid
+                        movies={visibleResults}
+                        genres={genres}
+                        movieRatings={tvRatings}
+                        ratings={ratings}
+                        addedMovies={addedShows}
+                        customVaults={customVaults}
+                        handleAddMovie={handleAddTVShow}
+                        handleMoveTo={handleAddTVShow}
+                        defaultVaultName="TV Shows (Default)"
+                        loading={isLoading}
+                    />
+
+                    {currentPage < totalPages && (
+                        <div className="vv-status-note">
                             <button
-                                className="search-btn-premium-inner"
                                 type="button"
-                                onClick={handleSearch}
+                                className="vv-btn"
+                                onClick={loadMoreTV}
+                                disabled={isFetchingMore}
                             >
-                                Search
+                                {isFetchingMore ? 'Loading more…' : 'Load more results'}
                             </button>
                         </div>
-                        <p className="search-hint">Track and discover your favorite series.</p>
-                    </div>
-                </div>
-            </div>
-
-            <div className="container px-5">
-                {!isLoading && searchResults.length === 0 && hasSearched && (
-                    <div className="text-center my-5 py-5 animate-fade-in">
-                        <div className="display-1 mb-4" role="img" aria-label="Search">🔍</div>
-                        <h3 className="fw-bold">No results found for "{searchQuery}"</h3>
-                        <p className="text-muted">Try a different title or check for typos.</p>
-                    </div>
-                )}
-
-                {!isLoading && searchResults.length === 0 && !hasSearched && (
-                    <div className="text-center my-5 py-5 animate-fade-in opacity-75">
-                        <div className="display-1 mb-4" role="img" aria-label="TV">📺</div>
-                        <h3 className="fw-bold fs-2">Your TV Show Vault Awaits</h3>
-                        <p className="text-muted fs-5">Track your favorite series and discover new ones tailored to your taste.</p>
-                    </div>
-                )}
-
-                <MovieCardGrid
-                    key={isLoading ? "loading" : "results"}
-                    movies={searchResults}
-                    genres={genres}
-                    movieRatings={tvRatings}
-                    ratings={ratings}
-                    addedMovies={addedShows}
-                    customVaults={customVaults}
-                    handleAddMovie={handleAddTVShow}
-                    handleMoveTo={handleAddTVShow}
-                    defaultVaultName="TV Shows (Default)"
-                    loading={isLoading}
-                />
-
-                {searchResults.length > 0 && currentPage < totalPages && (
-                    <div className="text-center my-5 animate-fade-in">
-                        <button
-                            className="btn btn-premium btn-premium-outline px-5"
-                            onClick={loadMoreTV}
-                            disabled={isFetchingMore}
-                        >
-                            {isFetchingMore ? (
-                                <>
-                                    <span className="spinner-border spinner-border-sm me-2" role="status" aria-hidden="true"></span>
-                                    Loading...
-                                </>
-                            ) : (
-                                "Load More Results"
-                            )}
-                        </button>
-                    </div>
-                )}
-            </div>
-            <Footer></Footer>
+                    )}
+                </>
+            )}
+            <Footer />
         </div>
     );
 };

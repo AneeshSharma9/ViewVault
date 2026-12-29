@@ -21,102 +21,88 @@ const AniListSyncModal = ({
 
     const trimmed = (input || '').trim();
 
-    const statusStyle = syncStatus.startsWith("Done")
-        ? { bg: 'rgba(40, 167, 69, 0.1)', color: 'var(--success, #198754)', text: 'var(--success, #198754)' }
-        : syncStatus.startsWith("AniList sync failed")
-            ? { bg: 'rgba(220, 53, 69, 0.1)', color: 'var(--danger, #dc3545)', text: 'var(--danger, #dc3545)' }
-            : { bg: 'rgba(0, 123, 255, 0.1)', color: 'var(--info, #0dcaf0)', text: 'var(--info, #0dcaf0)' };
+    const isSyncError = syncStatus.startsWith("AniList sync failed") || syncStatus.startsWith("Error");
+    const syncStatusClass = isSyncError
+        ? "vv-status-box vv-status-box--error"
+        : (syncStatus.startsWith("Done") || syncStatus.startsWith("AniList sync complete"))
+            ? "vv-status-box vv-status-box--accent"
+            : "vv-status-box";
 
     return (
-        <div className="modal fade show d-block" style={{ backgroundColor: "rgba(0,0,0,0.6)", zIndex: 1060 }} onClick={onHide}>
-            <div className="modal-dialog modal-dialog-centered" style={{ maxWidth: '600px' }} onClick={(e) => e.stopPropagation()}>
-                <div className="modal-content border-0 shadow-lg" style={{ borderRadius: '1.5rem', overflow: 'hidden' }}>
-                    <div className="modal-header border-0 pb-0 pt-4 px-4">
-                        <h5 className="modal-title fw-bold mb-0" style={{ fontSize: '1.5rem' }}>Sync with AniList</h5>
-                        <button type="button" className="btn-close" onClick={onHide} aria-label="Close" disabled={isSyncing}></button>
+        <div className="modal fade show d-block vv-modal-backdrop" onClick={onHide}>
+            <div className="modal-dialog modal-dialog-centered vv-modal vv-modal--wide" onClick={(e) => e.stopPropagation()}>
+                <div className="modal-content">
+                    <div className="vv-modal-head">
+                        <h5 className="vv-modal-title">Sync with AniList</h5>
+                        <button type="button" className="btn-close" aria-label="Close" onClick={onHide} disabled={isSyncing} />
                     </div>
-                    <div className="modal-body py-4 px-4">
-                        <p className="mb-2" style={{ fontSize: '0.9rem', color: 'var(--text)', opacity: 0.7 }}>
+                    <div className="vv-modal-body">
+                        <p className="vv-modal-copy">
                             Sync a public AniList list into <strong>{listName || 'your vault'}</strong>.
                         </p>
-                        <p className="mb-3" style={{ fontSize: '0.75rem', color: 'var(--text)', opacity: 0.6 }}>
+                        <p className="vv-code-note mb-3">
                             Entries marked <em>Completed</em> become watched; Planning / Watching / Paused entries become watchlist entries. Duplicates are skipped.
                         </p>
+                        <label htmlFor="anilist-username" className="vv-field-label">AniList username</label>
                         <input
+                            id="anilist-username"
                             type="text"
-                            className="form-control border-0 p-3 mb-3"
+                            className="vv-input w-100"
                             placeholder="AniList username"
                             value={input}
                             onChange={(e) => setInput(e.target.value)}
                             disabled={isSyncing}
-                            style={{
-                                borderRadius: '1rem',
-                                backgroundColor: 'var(--background)',
-                                color: 'var(--text)'
-                            }}
                         />
                         {syncStatus && (
-                            <div className="mt-3 p-3 rounded small" style={{
-                                borderRadius: '0.8rem',
-                                backgroundColor: statusStyle.bg,
-                                color: statusStyle.color
-                            }}>
+                            <div className={syncStatusClass} role="status" aria-live="polite">
                                 {syncStatus}
                             </div>
                         )}
                         {syncResult && (syncResult.added > 0 || syncResult.skipped > 0 || syncResult.failed > 0) && (
                             <div className="mt-3">
-                                <div className="fw-bold mb-2" style={{ fontSize: '0.9rem' }}>
-                                    Added to vault ({syncResult.added}):
-                                </div>
-                                <div className="mb-2" style={{ maxHeight: '180px', overflowY: 'auto', fontSize: '0.85rem' }}>
-                                    {syncResult.addedTitles.map((t, i) => (
-                                        <div key={i}>✅ {t}</div>
-                                    ))}
+                                <div className="mb-3">
+                                    <div className="vv-field-label">Added to vault ({syncResult.added}):</div>
+                                    <div className="vv-status-box mt-0">
+                                        {(syncResult.addedTitles || []).map((t, i) => (
+                                            <div key={i}>{t}</div>
+                                        ))}
+                                    </div>
                                 </div>
                                 {syncResult.skipped > 0 && (
-                                    <>
-                                        <div className="fw-bold mb-2" style={{ fontSize: '0.9rem' }}>
-                                            Skipped, already in vault ({syncResult.skipped}):
-                                        </div>
-                                        <div style={{ maxHeight: '120px', overflowY: 'auto', fontSize: '0.85rem' }}>
-                                            {syncResult.skippedTitles.map((t, i) => (
-                                                <div key={i}>⏭️ {t}</div>
+                                    <div className="mb-3">
+                                        <div className="vv-field-label">Skipped, already in vault ({syncResult.skipped}):</div>
+                                        <div className="vv-status-box mt-0">
+                                            {(syncResult.skippedTitles || []).map((t, i) => (
+                                                <div key={i}>{t}</div>
                                             ))}
                                         </div>
-                                    </>
+                                    </div>
                                 )}
                                 {syncResult.failed > 0 && (
-                                    <>
-                                        <div className="fw-bold mb-2 mt-2" style={{ fontSize: '0.9rem' }}>
-                                            Failed to match ({syncResult.failed}):
-                                        </div>
-                                        <div style={{ maxHeight: '120px', overflowY: 'auto', fontSize: '0.85rem' }}>
-                                            {syncResult.failedTitles.map((t, i) => (
-                                                <div key={i}>❌ {t}</div>
+                                    <div>
+                                        <div className="vv-field-label">Failed to match ({syncResult.failed}):</div>
+                                        <div className="vv-status-box vv-status-box--error mt-0">
+                                            {(syncResult.failedTitles || []).map((t, i) => (
+                                                <div key={i}>{t}</div>
                                             ))}
                                         </div>
-                                    </>
+                                    </div>
                                 )}
                             </div>
                         )}
                     </div>
-                    <div className="modal-footer border-0 pt-0 pb-4 px-4 d-flex gap-2">
+                    <div className="vv-modal-foot">
                         <button
-                            className="btn rounded-pill px-4 fw-medium flex-grow-1"
+                            type="button"
+                            className="vv-btn vv-btn--quiet"
                             onClick={onHide}
                             disabled={isSyncing}
-                            style={{
-                                backgroundColor: 'var(--background)',
-                                border: '1px solid rgba(var(--text-rgb), 0.2)',
-                                color: 'var(--text)',
-                                opacity: isSyncing ? 0.5 : 1
-                            }}
                         >
                             Cancel
                         </button>
                         <button
-                            className="btn rounded-pill px-4 fw-bold flex-grow-1"
+                            type="button"
+                            className="vv-btn vv-btn--primary"
                             onClick={() => {
                                 const u = (input || '').trim();
                                 if (!u) return;
@@ -124,15 +110,9 @@ const AniListSyncModal = ({
                                 onSync(u);
                             }}
                             disabled={isSyncing || !trimmed}
-                            style={{
-                                backgroundColor: 'var(--secondary)',
-                                borderColor: 'var(--secondary)',
-                                color: 'white',
-                                opacity: (isSyncing || !trimmed) ? 0.5 : 1
-                            }}
                         >
                             {isSyncing ? (
-                                <><span className="spinner-border spinner-border-sm me-2" role="status" aria-hidden="true"></span>Syncing...</>
+                                <><span className="spinner-border spinner-border-sm" role="status" aria-hidden="true"></span>Syncing...</>
                             ) : "Sync List"}
                         </button>
                     </div>

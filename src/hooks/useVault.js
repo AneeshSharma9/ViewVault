@@ -22,6 +22,7 @@ const useVault = (type, listId) => {
     const [isRefreshing, setIsRefreshing] = useState(false);
     const [refreshStatus, setRefreshStatus] = useState("");
     const [resolvedBase, setResolvedBase] = useState("");
+    const [error, setError] = useState("");
 
     const getItemsPath = useCallback((currentUid) => {
         if (resolvedBase) return `${resolvedBase}/items`;
@@ -35,7 +36,10 @@ const useVault = (type, listId) => {
 
     const fetchData = useCallback(async (currentUid, silent = false) => {
         if (!currentUid) return;
-        if (!silent) setLoading(true);
+        if (!silent) {
+            setLoading(true);
+            setError("");
+        }
         try {
             // Determine the correct path by checking new and legacy locations
             let resolvedBase = "";
@@ -115,6 +119,7 @@ const useVault = (type, listId) => {
 
         } catch (error) {
             console.error("Error fetching vault data:", error);
+            setError("Could not load vault data. Check your connection and try again.");
         } finally {
             if (!silent) setLoading(false);
         }
@@ -262,6 +267,7 @@ const useVault = (type, listId) => {
         items,
         filteredItems,
         loading,
+        error,
         uid,
         listName,
         watchSites,

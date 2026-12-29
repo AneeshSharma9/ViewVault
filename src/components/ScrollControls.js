@@ -16,9 +16,9 @@ const ScrollControls = () => {
     };
 
     return (
-        <div className="scroll-nav-controls">
+        <div className="vv-scroll-controls">
             <button
-                className="scroll-btn"
+                className="vv-scroll-btn"
                 onClick={scrollToTop}
                 title="Scroll to Top"
             >
@@ -27,7 +27,7 @@ const ScrollControls = () => {
                 </svg>
             </button>
             <button
-                className="scroll-btn"
+                className="vv-scroll-btn"
                 onClick={scrollToBottom}
                 title="Scroll to Bottom"
             >

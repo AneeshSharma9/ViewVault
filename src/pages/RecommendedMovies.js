@@ -5,6 +5,7 @@ import { ref, push, get } from "firebase/database";
 import Footer from "./Footer";
 import axios from "axios";
 import MovieCardGrid from "../components/MovieCardGrid";
+import LoadingCardGrid from "../components/LoadingCardGrid";
 import useMediaRatings from "../hooks/useMediaRatings";
 
 
@@ -19,6 +20,7 @@ const RecommendedMovies = () => {
     const [currentPage, setCurrentPage] = useState(1);
     const [totalPages, setTotalPages] = useState(1);
     const [isFetchingMore, setIsFetchingMore] = useState(false);
+    const [error, setError] = useState("");
 
     // Cross-source ratings (TMDB / IMDb / Rotten Tomatoes) for the result cards
     const { ratings } = useMediaRatings(searchResults);
@@ -26,6 +28,7 @@ const RecommendedMovies = () => {
     const searchMovie = useCallback(async () => {
         if (!location.state?.movieid && !location.state?.id) return;
         setIsLoading(true);
+        setError("");
         setSearchResults([]);
         setCurrentPage(1);
         try {
@@ -39,6 +42,7 @@ const RecommendedMovies = () => {
             setTotalPages(response.data.total_pages);
         } catch (error) {
             console.error('Error fetching movies:', error);
+            setError('Could not load movie recommendations from TMDB.');
         }
         setIsLoading(false);
     }, [location.state?.movieid, location.state?.id]);
@@ -153,6 +157,7 @@ const RecommendedMovies = () => {
     const loadMoreMovies = async () => {
         if (currentPage >= totalPages) return;
         setIsFetchingMore(true);
+        setError("");
         const nextPage = currentPage + 1;
         try {
             const response = await axios.get(`https://api.themoviedb.org/3/movie/${location.state.movieid || location.state.id}/recommendations`, {
@@ -165,6 +170,7 @@ const RecommendedMovies = () => {
             setCurrentPage(nextPage);
         } catch (error) {
             console.error('Error fetching more movies:', error);
+            setError('Could not load more recommendations from TMDB.');
         }
         setIsFetchingMore(false);
     };
@@ -254,54 +260,67 @@ const RecommendedMovies = () => {
     };
 
     return (
-        <div className="fade-in">
-            <div className="search-hero">
-                <div className="container">
-                    <h1 className={`search-title-premium ${isLoading ? 'opacity-0' : 'animate-fade-in'}`}>
-                        More Like {location.state.name}
-                    </h1>
-                    <p className={`text-muted fs-5 ${isLoading ? 'opacity-0' : 'animate-slide-up'}`}>
-                        Discover movies with a similar cinematic spirit.
-                    </p>
+        <div className="vv-page">
+            <header className="vv-page-head vv-enter">
+                <div>
+                    <p className="vv-kicker vv-kicker--accent">Recommendations</p>
+                    <h1 className="vv-page-title">More Like {location.state?.name || location.state?.title}</h1>
+                    <p className="vv-page-subtitle">TMDB recommendations for this movie; add any result to a vault from its card.</p>
                 </div>
-            </div>
+                <span className="vv-page-count">{isLoading ? 'Loading…' : `${searchResults.length} results`}</span>
+            </header>
 
-            {!isLoading && (
-                <div className="container pb-5 px-5">
-                    <MovieCardGrid
-                        key="results"
-                        movies={searchResults}
-                        genres={genres}
-                        movieRatings={movieRatings}
-                        ratings={ratings}
-                        addedMovies={addedMovies}
-                        customVaults={customVaults}
-                        handleAddMovie={handleAddMovie}
-                        handleMoveTo={handleAddMovie}
-                        defaultVaultName="Movies (Default)"
-                        loading={isLoading}
-                    />
-
-                    {searchResults.length > 0 && currentPage < totalPages && (
-                        <div className="text-center my-5 animate-fade-in">
-                            <button
-                                className="btn btn-premium btn-premium-outline px-5"
-                                onClick={loadMoreMovies}
-                                disabled={isFetchingMore}
-                            >
-                                {isFetchingMore ? (
-                                    <>
-                                        <span className="spinner-border spinner-border-sm me-2" role="status" aria-hidden="true"></span>
-                                        Loading...
-                                    </>
-                                ) : (
-                                    "Load More Recommendations"
-                                )}
-                            </button>
+            {isLoading ? (
+                <LoadingCardGrid note="Loading TMDB recommendations…" cards={4} />
+            ) : (
+                <>
+                    {error && (
+                        <div className="vv-error-banner" role="alert">
+                            {error}{' '}
+                            <button className="vv-btn--link" onClick={searchResults.length > 0 ? loadMoreMovies : searchMovie}>Retry</button>
                         </div>
                     )}
+
+                    {searchResults.length === 0 && !error ? (
+                        <div className="vv-empty">
+                            <p className="vv-kicker">No matches</p>
+                            <h2 className="vv-empty-title">No recommendations available</h2>
+                            <p className="vv-empty-copy">TMDB returned no similar movies for this title, or no movie was passed to this page. Search TMDB to pick another movie.</p>
+                            <a href="/searchmovie" className="vv-btn vv-btn--primary">Search Movies</a>
+                        </div>
+                    ) : (
+                        <>
+                            <div id="recs-results">
+                                <MovieCardGrid
+                                    key="results"
+                                    movies={searchResults}
+                                    genres={genres}
+                                    movieRatings={movieRatings}
+                                    ratings={ratings}
+                                    addedMovies={addedMovies}
+                                    customVaults={customVaults}
+                                    handleAddMovie={handleAddMovie}
+                                    handleMoveTo={handleAddMovie}
+                                    defaultVaultName="Movies (Default)"
+                                    loading={isLoading}
+                                />
+                            </div>
+
+                            {searchResults.length > 0 && currentPage < totalPages && (
+                                <div className="vv-toolbar">
+                                    <button
+                                        className="vv-btn"
+                                        onClick={loadMoreMovies}
+                                        disabled={isFetchingMore}
+                                    >
+                                        {isFetchingMore ? 'Loading more…' : 'Load More Recommendations'}
+                                    </button>
+                                </div>
+                            )}
+                        </>
+                    )}
                     <Footer />
-                </div>
+                </>
             )}
         </div>
     );

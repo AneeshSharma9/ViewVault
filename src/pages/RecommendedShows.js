@@ -5,6 +5,7 @@ import { auth, db } from "../utils/firebase"
 import { ref, push, get } from "firebase/database";
 import Footer from "./Footer";
 import MovieCardGrid from "../components/MovieCardGrid";
+import LoadingCardGrid from "../components/LoadingCardGrid";
 import useMediaRatings from "../hooks/useMediaRatings";
 
 const RecommendedShows = () => {
@@ -18,6 +19,7 @@ const RecommendedShows = () => {
     const [currentPage, setCurrentPage] = useState(1);
     const [totalPages, setTotalPages] = useState(1);
     const [isFetchingMore, setIsFetchingMore] = useState(false);
+    const [error, setError] = useState("");
 
     // Cross-source ratings (TMDB / IMDb / Rotten Tomatoes) for the result cards
     const { ratings } = useMediaRatings(searchResults);
@@ -25,6 +27,7 @@ const RecommendedShows = () => {
     const searchShow = useCallback(async () => {
         if (!location.state?.tvshowid && !location.state?.id) return;
         setIsLoading(true);
+        setError("");
         setSearchResults([]);
         setCurrentPage(1);
         try {
@@ -38,6 +41,7 @@ const RecommendedShows = () => {
             setTotalPages(response.data.total_pages);
         } catch (error) {
             console.error('Error fetching tv shows:', error);
+            setError('Could not load TV show recommendations from TMDB.');
         }
         setIsLoading(false);
     }, [location.state?.tvshowid, location.state?.id]);
@@ -139,6 +143,7 @@ const RecommendedShows = () => {
     const loadMoreShows = async () => {
         if (currentPage >= totalPages) return;
         setIsFetchingMore(true);
+        setError("");
         const nextPage = currentPage + 1;
         try {
             const response = await axios.get(`https://api.themoviedb.org/3/tv/${location.state.tvshowid || location.state.id}/recommendations`, {
@@ -151,6 +156,7 @@ const RecommendedShows = () => {
             setCurrentPage(nextPage);
         } catch (error) {
             console.error('Error fetching more tv shows:', error);
+            setError('Could not load more recommendations from TMDB.');
         }
         setIsFetchingMore(false);
     };
@@ -198,54 +204,67 @@ const RecommendedShows = () => {
     };
 
     return (
-        <div className="fade-in">
-            <div className="search-hero">
-                <div className="container">
-                    <h1 className={`search-title-premium ${isLoading ? 'opacity-0' : 'animate-fade-in'}`}>
-                        Similar to {location.state.name || location.state.title}
-                    </h1>
-                    <p className={`text-muted fs-5 ${isLoading ? 'opacity-0' : 'animate-slide-up'}`}>
-                        Binge-worthy series with a similar vibe.
-                    </p>
+        <div className="vv-page">
+            <header className="vv-page-head vv-enter">
+                <div>
+                    <p className="vv-kicker vv-kicker--accent">Recommendations</p>
+                    <h1 className="vv-page-title">Similar to {location.state?.name || location.state?.title}</h1>
+                    <p className="vv-page-subtitle">TMDB recommendations for this TV show; add any result to a vault from its card.</p>
                 </div>
-            </div>
+                <span className="vv-page-count">{isLoading ? 'Loading…' : `${searchResults.length} results`}</span>
+            </header>
 
-            {!isLoading && (
-                <div className="container pb-5 px-5">
-                    <MovieCardGrid
-                        key="results"
-                        movies={searchResults}
-                        genres={genres}
-                        movieRatings={tvRatings}
-                        ratings={ratings}
-                        addedMovies={addedShows}
-                        customVaults={customVaults}
-                        handleAddMovie={handleAddTVShow}
-                        handleMoveTo={handleAddTVShow}
-                        defaultVaultName="TV Shows (Default)"
-                        loading={isLoading}
-                    />
-
-                    {searchResults.length > 0 && currentPage < totalPages && (
-                        <div className="text-center my-5 animate-fade-in">
-                            <button
-                                className="btn btn-premium btn-premium-outline px-5"
-                                onClick={loadMoreShows}
-                                disabled={isFetchingMore}
-                            >
-                                {isFetchingMore ? (
-                                    <>
-                                        <span className="spinner-border spinner-border-sm me-2" role="status" aria-hidden="true"></span>
-                                        Loading...
-                                    </>
-                                ) : (
-                                    "Load More Recommendations"
-                                )}
-                            </button>
+            {isLoading ? (
+                <LoadingCardGrid note="Loading TMDB recommendations…" cards={4} />
+            ) : (
+                <>
+                    {error && (
+                        <div className="vv-error-banner" role="alert">
+                            {error}{' '}
+                            <button className="vv-btn--link" onClick={searchResults.length > 0 ? loadMoreShows : searchShow}>Retry</button>
                         </div>
                     )}
+
+                    {searchResults.length === 0 && !error ? (
+                        <div className="vv-empty">
+                            <p className="vv-kicker">No matches</p>
+                            <h2 className="vv-empty-title">No recommendations available</h2>
+                            <p className="vv-empty-copy">TMDB returned no similar shows for this title, or no TV show was passed to this page. Search TMDB to pick another show.</p>
+                            <a href="/searchtv" className="vv-btn vv-btn--primary">Search TV Shows</a>
+                        </div>
+                    ) : (
+                        <>
+                            <div id="recs-results">
+                                <MovieCardGrid
+                                    key="results"
+                                    movies={searchResults}
+                                    genres={genres}
+                                    movieRatings={tvRatings}
+                                    ratings={ratings}
+                                    addedMovies={addedShows}
+                                    customVaults={customVaults}
+                                    handleAddMovie={handleAddTVShow}
+                                    handleMoveTo={handleAddTVShow}
+                                    defaultVaultName="TV Shows (Default)"
+                                    loading={isLoading}
+                                />
+                            </div>
+
+                            {searchResults.length > 0 && currentPage < totalPages && (
+                                <div className="vv-toolbar">
+                                    <button
+                                        className="vv-btn"
+                                        onClick={loadMoreShows}
+                                        disabled={isFetchingMore}
+                                    >
+                                        {isFetchingMore ? 'Loading more…' : 'Load More Recommendations'}
+                                    </button>
+                                </div>
+                            )}
+                        </>
+                    )}
                     <Footer />
-                </div>
+                </>
             )}
         </div>
     );
