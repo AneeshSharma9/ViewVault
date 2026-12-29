@@ -706,9 +706,10 @@ html.dark-mode .btn-close {
   background: var(--vv-surface);
   border: 1px solid var(--vv-rule);
   border-radius: var(--vv-radius);
-  padding: 0.25rem 0;
+  padding: 0.5rem 1rem;
   margin-top: 0.25rem;
   min-width: 200px;
+  max-width: calc(100vw - 2rem);
   box-shadow: none;
 }
 
@@ -750,7 +751,7 @@ html.dark-mode .btn-close {
   width: 100%;
   max-width: var(--vv-max);
   margin: 0.5rem auto 0;
-  padding: 0.75rem 0;
+  padding: 0.75rem 1rem;
   border-top: 1px solid var(--vv-rule);
   display: flex;
   flex-direction: column;
@@ -759,7 +760,7 @@ html.dark-mode .btn-close {
 .vv-nav-mobile .vv-nav-link {
   justify-content: flex-start;
   width: 100%;
-  padding: 0.55rem 0.25rem;
+  padding: 0.55rem 1rem;
 }
 
 .vv-nav-mobile-sep {
