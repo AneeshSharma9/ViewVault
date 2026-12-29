@@ -6,26 +6,26 @@ const ClearVaultModal = ({ show, onHide, onConfirm, listName }) => {
     const itemName = listName || 'vault';
 
     return (
-        <div className="modal fade show d-block" style={{ backgroundColor: "rgba(0,0,0,0.5)", zIndex: 1060 }} onClick={onHide}>
-            <div className="modal-dialog modal-dialog-centered" onClick={(e) => e.stopPropagation()}>
-                <div className="modal-content border-0 shadow-lg" style={{ borderRadius: '1.2rem' }}>
-                    <div className="modal-header border-0 pb-0 pt-4 px-4">
-                        <h5 className="modal-title fw-bold text-danger">Clear Vault</h5>
-                        <button type="button" className="btn-close" onClick={onHide} aria-label="Close"></button>
+        <div className="modal fade show d-block vv-modal-backdrop" onClick={onHide}>
+            <div className="modal-dialog modal-dialog-centered vv-modal" onClick={(e) => e.stopPropagation()}>
+                <div className="modal-content">
+                    <div className="vv-modal-head">
+                        <h5 className="vv-modal-title">Clear Vault</h5>
+                        <button type="button" className="btn-close" aria-label="Close" onClick={onHide} />
                     </div>
-                    <div className="modal-body py-4 px-4">
-                        <p className="mb-0 fs-5">
+                    <div className="vv-modal-body">
+                        <p className="vv-modal-copy">
                             Are you sure you want to permanently clear <strong>{itemName}</strong>?
                         </p>
-                        <p className="text-muted mt-2 mb-0">
+                        <p className="vv-modal-copy mb-0">
                             This action cannot be undone.
                         </p>
                     </div>
-                    <div className="modal-footer border-0 pt-0 pb-4 px-4">
-                        <button className="btn btn-light border-0 px-4 py-2 fw-medium" onClick={onHide} style={{ borderRadius: '0.8rem' }}>
+                    <div className="vv-modal-foot">
+                        <button type="button" className="vv-btn vv-btn--quiet" onClick={onHide}>
                             Cancel
                         </button>
-                        <button className="btn btn-danger px-4 py-2 fw-bold" onClick={onConfirm} style={{ borderRadius: '0.8rem' }}>
+                        <button type="button" className="vv-btn vv-btn--danger" onClick={onConfirm}>
                             Clear All
                         </button>
                     </div>

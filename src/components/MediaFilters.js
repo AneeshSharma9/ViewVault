@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import AniListSyncModal from './AniListSyncModal';
+import { SCORE_SORT_OPTIONS } from '../utils/ratings';
 
 const MediaFilters = ({
     sortBy,
@@ -33,67 +34,61 @@ const MediaFilters = ({
     anilistSyncResult = null,
     listName = "",
     anilistUsername = "",
-    anilistSaveUsername = null
+    anilistSaveUsername = null,
+    ratingsLoading = false
 }) => {
     const [showAniListModal, setShowAniListModal] = useState(false);
+
     return (
         <>
-        <div className="mb-3 d-flex flex-column flex-md-row justify-content-between gap-3 fade-in">
-            <div className="d-flex gap-2 flex-wrap flex-grow-1">
-                {/* Search Input */}
-                <div className="flex-fill" style={{ minWidth: '200px', maxWidth: '300px' }}>
-                    <input
-                        type="text"
-                        className="form-control"
-                        placeholder="Search by title..."
-                        value={searchQuery}
-                        onChange={(e) => onSearchChange(e.target.value)}
-                        style={{ borderRadius: '0.8rem', height: '38px' }}
-                    />
-                </div>
+            <div className="vv-toolbar">
+                <input
+                    type="text"
+                    className="vv-input vv-toolbar-search"
+                    placeholder="Filter by title…"
+                    aria-label="Filter by title"
+                    value={searchQuery}
+                    onChange={(e) => onSearchChange(e.target.value)}
+                />
 
-                {/* Sort Dropdown */}
-                <div className="dropdown flex-fill">
-                    <button className="btn btn-outline-secondary dropdown-toggle w-100" type="button" data-bs-toggle="dropdown" aria-expanded="false">
-                        {sortBy}
+                <div className="dropdown">
+                    <button className="vv-btn dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false">
+                        Sort: {sortBy}
                     </button>
-                    <ul className="dropdown-menu shadow-lg" style={{ borderRadius: '0.8rem' }}>
+                    <ul className="dropdown-menu">
                         {sortOptions.map(option => (
                             <li key={option}>
-                                <button className="dropdown-item py-2" onClick={() => onSortChange(option)}>
-                                    {option}
-                                </button>
+                                <button className="dropdown-item" onClick={() => onSortChange(option)}>{option}</button>
                             </li>
                         ))}
                     </ul>
                 </div>
 
-                {/* Streaming Filter Dropdown */}
-                <div className="dropdown flex-fill" data-bs-auto-close="outside">
-                    <button className="btn btn-outline-secondary dropdown-toggle w-100" type="button" data-bs-toggle="dropdown" aria-expanded="false">
-                        {streamingFilterButtonText}
+                <div className="dropdown" data-bs-auto-close="outside">
+                    <button className="vv-btn dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false">
+                        Service: {streamingFilterButtonText}
                     </button>
-                    <ul className="dropdown-menu shadow-lg" style={{ minWidth: '220px', maxHeight: '350px', overflowY: 'auto', borderRadius: '0.8rem' }}>
-                        <li onClick={(e) => e.stopPropagation()}>
-                            <label className="dropdown-item py-2" style={{ cursor: 'pointer' }} onClick={(e) => e.stopPropagation()}>
+                    <ul className="dropdown-menu">
+                        <li>
+                            <label className="dropdown-label" onClick={(e) => e.stopPropagation()}>
                                 <input
                                     type="checkbox"
-                                    className="form-check-input me-3"
+                                    className="form-check-input"
                                     checked={streamingFilter.length === 0 || (selectedProviders.length > 0 && streamingFilter.length === selectedProviders.length)}
                                     onChange={onSelectAllStreaming}
                                     onClick={(e) => e.stopPropagation()}
                                 />
-                                <span className="fw-bold">All Services</span>
+                                All Services
                             </label>
                         </li>
-                        {selectedProviders.length > 0 && <li><hr className="dropdown-divider opacity-10" /></li>}
+                        {selectedProviders.length > 0 && <li><hr className="dropdown-divider" /></li>}
                         {selectedProviders.length > 0 ? (
                             selectedProviders.map((provider) => (
-                                <li key={provider} onClick={(e) => e.stopPropagation()}>
-                                    <label className="dropdown-item py-2" style={{ cursor: 'pointer' }} onClick={(e) => e.stopPropagation()}>
+                                <li key={provider}>
+                                    <label className="dropdown-label" onClick={(e) => e.stopPropagation()}>
                                         <input
                                             type="checkbox"
-                                            className="form-check-input me-3"
+                                            className="form-check-input"
                                             checked={streamingFilter.length === 0 ? false : streamingFilter.includes(provider)}
                                             onChange={() => onStreamingFilterToggle(provider)}
                                             onClick={(e) => e.stopPropagation()}
@@ -103,98 +98,71 @@ const MediaFilters = ({
                                 </li>
                             ))
                         ) : (
-                            <li><span className="dropdown-item-text text-muted small py-3">No services enabled</span></li>
+                            <li><span className="dropdown-item-text">No services enabled</span></li>
                         )}
                     </ul>
                 </div>
 
-                {/* Utility Dropdown */}
-                <div className="dropdown flex-fill">
-                    <button className="btn btn-outline-secondary dropdown-toggle w-100" type="button" data-bs-toggle="dropdown" aria-expanded="false">
-                        ⋯
+                <div className="dropdown">
+                    <button className="vv-btn dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false">
+                        Vault Tools
                     </button>
-                    <ul className="dropdown-menu dropdown-menu-end shadow-lg" style={{ borderRadius: '0.8rem', minWidth: '200px' }}>
+                    <ul className="dropdown-menu dropdown-menu-end">
                         {onGetRecommendations && (
-                            <>
-                                <li>
-                                    <button
-                                        className="dropdown-item py-2"
-                                        onClick={onGetRecommendations}
-                                        disabled={recommendDisabled}
-                                        title={recommendDisabled ? "Add something to your vault first" : "Recommend titles similar to your vault"}
-                                    >
-                                        ✨ Get Recommendations
-                                    </button>
-                                </li>
-                                <li><hr className="dropdown-divider opacity-10" /></li>
-                            </>
+                            <li>
+                                <button className="dropdown-item" onClick={onGetRecommendations} disabled={recommendDisabled} title={recommendDisabled ? "Add something to your vault first" : "Recommend titles similar to your vault"}>
+                                    Get Recommendations
+                                </button>
+                            </li>
                         )}
                         {onAniListSyncList && (
-                            <>
-                                <li>
-                                    <button
-                                        className="dropdown-item py-2"
-                                        onClick={() => setShowAniListModal(true)}
-                                        disabled={isAniListSyncing}
-                                    >
-                                        {isAniListSyncing
-                                            ? <span className="spinner-border spinner-border-sm me-2" role="status" aria-hidden="true"></span>
-                                            : "🔄 "}
-                                        {isAniListSyncing ? "Syncing with AniList..." : "Sync with AniList"}
-                                    </button>
-                                </li>
-                                <li><hr className="dropdown-divider opacity-10" /></li>
-                            </>
+                            <li>
+                                <button className="dropdown-item" onClick={() => setShowAniListModal(true)} disabled={isAniListSyncing}>
+                                    {isAniListSyncing ? "Syncing with AniList…" : "Sync with AniList"}
+                                </button>
+                            </li>
                         )}
-                        <li><button className="dropdown-item py-2" onClick={onImport}>Import Vault</button></li>
-                        <li><button className="dropdown-item py-2" onClick={onExport}>Export Vault</button></li>
-                        <li><hr className="dropdown-divider opacity-10" /></li>
-                        <li><button className="dropdown-item py-2" onClick={onEditProviders}>Edit Streaming Services</button></li>
-                        <li><button className="dropdown-item py-2" onClick={onEditSites}>Edit Watch Sites</button></li>
-                        <li><hr className="dropdown-divider opacity-10" /></li>
+                        <li><hr className="dropdown-divider" /></li>
+                        <li><button className="dropdown-item" onClick={onImport}>Import Vault</button></li>
+                        <li><button className="dropdown-item" onClick={onExport}>Export Vault</button></li>
+                        <li><hr className="dropdown-divider" /></li>
+                        <li><button className="dropdown-item" onClick={onEditProviders}>Edit Streaming Services</button></li>
+                        <li><button className="dropdown-item" onClick={onEditSites}>Edit Watch Sites</button></li>
+                        <li><hr className="dropdown-divider" /></li>
                         <li>
-                            <button className="dropdown-item py-2" onClick={onRefresh} disabled={isRefreshing || !anyItems}>
-                                <div className="d-flex align-items-center">
-                                    {isRefreshing && <span className="spinner-border spinner-border-sm me-2" role="status" aria-hidden="true"></span>}
-                                    {isRefreshing ? "Refreshing..." : "Refresh Vault"}
-                                </div>
+                            <button className="dropdown-item" onClick={onRefresh} disabled={isRefreshing || !anyItems}>
+                                {isRefreshing ? "Refreshing…" : "Refresh Vault"}
                             </button>
                         </li>
-                        <li><button className="dropdown-item text-danger py-2" onClick={onClear} disabled={!anyItems}>Clear Vault</button></li>
+                        <li><button className="dropdown-item" onClick={onClear} disabled={!anyItems}>Clear Vault</button></li>
                         {isCustomVault && onDeleteVault && (
                             <>
-                                <li><hr className="dropdown-divider opacity-10" /></li>
-                                <li><button className="dropdown-item text-danger py-2" onClick={onDeleteVault}>Delete Vault</button></li>
+                                <li><hr className="dropdown-divider" /></li>
+                                <li><button className="dropdown-item" onClick={onDeleteVault}>Delete Vault</button></li>
                             </>
                         )}
                     </ul>
                 </div>
+
+                {addLabel && addLink && (
+                    <a href={addLink} className="vv-btn vv-btn--primary">{addLabel}</a>
+                )}
             </div>
-        </div>
+
+            {SCORE_SORT_OPTIONS.includes(sortBy) && (
+                <p className="vv-status-line" role="status" aria-live="polite">
+                    {ratingsLoading
+                        ? 'Loading TMDB, IMDb and Rotten Tomatoes scores for sorting…'
+                        : 'Highest score first. Titles without a score for this source are listed last; Avg of All 3 averages the available sources.'}
+                </p>
+            )}
+
             {isRefreshing && (
-                <div
-                    role="status"
-                    aria-live="polite"
-                    className="d-flex align-items-center gap-2 px-4 py-2 shadow-lg rounded-pill fade-in"
-                    style={{
-                        position: 'fixed',
-                        bottom: '24px',
-                        left: '50%',
-                        transform: 'translateX(-50%)',
-                        zIndex: 1050,
-                        backgroundColor: 'rgba(0, 0, 0, 0.85)',
-                        color: '#fff',
-                        maxWidth: '90vw',
-                        backdropFilter: 'blur(10px)',
-                        pointerEvents: 'none',
-                    }}
-                >
-                    <span className="spinner-border spinner-border-sm" role="status" aria-hidden="true"></span>
-                    <span className="text-truncate" style={{ maxWidth: '70vw' }}>
-                        {refreshStatus || "Refreshing..."}
-                    </span>
+                <div className="vv-toast vv-toast--status" role="status" aria-live="polite">
+                    <span>{refreshStatus || "Refreshing vault…"}</span>
                 </div>
             )}
+
             <AniListSyncModal
                 show={showAniListModal}
                 onHide={() => setShowAniListModal(false)}

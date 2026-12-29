@@ -59,163 +59,88 @@ const RatingModal = ({ show, onHide, onSave, itemName, type }) => {
         onSave(ratingVal);
     };
 
+    const numericRating = rating === "" ? NaN : parseFloat(rating);
+
     return (
-        <>
-            <style>{`
-                .rating-modal-input::-webkit-outer-spin-button,
-                .rating-modal-input::-webkit-inner-spin-button {
-                    -webkit-appearance: none;
-                    margin: 0;
-                }
-                .rating-modal-input[type=number] {
-                    -moz-appearance: textfield;
-                }
-            `}</style>
-            <div className="modal fade show d-block" style={{ backgroundColor: "rgba(0,0,0,0.6)", zIndex: 1060 }} onClick={onHide}>
-                <div className="modal-dialog modal-dialog-centered" style={{ maxWidth: '500px' }} onClick={(e) => e.stopPropagation()}>
-                    <div className="modal-content border-0 shadow-lg" style={{ borderRadius: '1.5rem', overflow: 'hidden' }}>
-                        <div className="modal-header border-0 pb-0 pt-4 px-4">
-                            <h5 className="modal-title fw-bold mb-0" style={{ fontSize: '1.5rem' }}>{title}</h5>
-                            <button type="button" className="btn-close" onClick={onHide} aria-label="Close"></button>
-                        </div>
-                        <div className="modal-body py-4 px-4">
-                        <p className="mb-4" style={{ fontSize: '1rem', color: 'var(--text)', lineHeight: '1.6' }}>
+        <div className="modal fade show d-block vv-modal-backdrop" onClick={onHide}>
+            <div className="modal-dialog modal-dialog-centered vv-modal" onClick={(e) => e.stopPropagation()}>
+                <div className="modal-content">
+                    <div className="vv-modal-head">
+                        <h5 className="vv-modal-title">{title}</h5>
+                        <button type="button" className="btn-close" aria-label="Close" onClick={onHide} />
+                    </div>
+                    <div className="vv-modal-body">
+                        <p className="vv-modal-copy">
                             How would you rate <strong>{itemName}</strong>?
                         </p>
-                        <div className="mb-3" style={{ maxWidth: '300px', margin: '0 auto' }}>
-                            <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-                                <button
-                                    type="button"
-                                    onClick={handleDecrement}
-                                    disabled={!rating || parseFloat(rating) <= 0}
-                                    style={{
-                                        width: '45px',
-                                        height: '45px',
-                                        borderRadius: '1rem',
-                                        border: '2px solid rgba(var(--secondary-rgb), 0.3)',
-                                        backgroundColor: 'var(--background)',
-                                        color: 'var(--secondary)',
-                                        display: 'flex',
-                                        alignItems: 'center',
-                                        justifyContent: 'center',
-                                        cursor: (!rating || parseFloat(rating) <= 0) ? 'not-allowed' : 'pointer',
-                                        opacity: (!rating || parseFloat(rating) <= 0) ? 0.5 : 1,
-                                        transition: 'all 0.2s ease',
-                                        fontSize: '1.5rem',
-                                        fontWeight: 'bold',
-                                        flexShrink: 0
-                                    }}
-                                    onMouseEnter={(e) => {
-                                        if (!(!rating || parseFloat(rating) <= 0)) {
-                                            e.target.style.backgroundColor = 'rgba(var(--secondary-rgb), 0.1)';
-                                            e.target.style.borderColor = 'var(--secondary)';
-                                        }
-                                    }}
-                                    onMouseLeave={(e) => {
-                                        if (!(!rating || parseFloat(rating) <= 0)) {
-                                            e.target.style.backgroundColor = 'var(--background)';
-                                            e.target.style.borderColor = 'rgba(var(--secondary-rgb), 0.3)';
-                                        }
-                                    }}
-                                >
-                                    −
-                                </button>
-                                <div style={{ flex: 1, display: 'flex', alignItems: 'center' }}>
-                                    <input
-                                        type="number"
-                                        className="form-control form-control-lg text-center fw-bold rating-modal-input"
-                                        placeholder="0.0"
-                                        step="0.1"
-                                        min="0"
-                                        max="10"
-                                        value={rating}
-                                        onChange={handleRatingChange}
-                                        autoFocus
-                                        style={{ 
-                                            borderRadius: '1rem',
-                                            fontSize: '1.5rem',
-                                            padding: '0.75rem 1rem',
-                                            backgroundColor: 'var(--background)',
-                                            color: 'var(--text)',
-                                            border: '2px solid rgba(var(--secondary-rgb), 0.3)',
-                                            width: '100%'
-                                        }}
-                                    />
-                                </div>
-                                <button
-                                    type="button"
-                                    onClick={handleIncrement}
-                                    disabled={rating && parseFloat(rating) >= 10}
-                                    style={{
-                                        width: '45px',
-                                        height: '45px',
-                                        borderRadius: '1rem',
-                                        border: '2px solid rgba(var(--secondary-rgb), 0.3)',
-                                        backgroundColor: 'var(--background)',
-                                        color: 'var(--secondary)',
-                                        display: 'flex',
-                                        alignItems: 'center',
-                                        justifyContent: 'center',
-                                        cursor: (rating && parseFloat(rating) >= 10) ? 'not-allowed' : 'pointer',
-                                        opacity: (rating && parseFloat(rating) >= 10) ? 0.5 : 1,
-                                        transition: 'all 0.2s ease',
-                                        fontSize: '1.5rem',
-                                        fontWeight: 'bold',
-                                        flexShrink: 0
-                                    }}
-                                    onMouseEnter={(e) => {
-                                        if (!(rating && parseFloat(rating) >= 10)) {
-                                            e.target.style.backgroundColor = 'rgba(var(--secondary-rgb), 0.1)';
-                                            e.target.style.borderColor = 'var(--secondary)';
-                                        }
-                                    }}
-                                    onMouseLeave={(e) => {
-                                        if (!(rating && parseFloat(rating) >= 10)) {
-                                            e.target.style.backgroundColor = 'var(--background)';
-                                            e.target.style.borderColor = 'rgba(var(--secondary-rgb), 0.3)';
-                                        }
-                                    }}
-                                >
-                                    +
-                                </button>
-                                <span 
-                                    className="fw-bold" 
-                                    style={{ 
-                                        borderRadius: '1rem',
-                                        backgroundColor: 'var(--secondary)',
-                                        color: 'white',
-                                        fontSize: '1.2rem',
-                                        padding: '0.75rem 1rem',
-                                        border: '2px solid var(--secondary)',
-                                        whiteSpace: 'nowrap',
-                                        marginLeft: '0.5rem'
-                                    }}
-                                >
-                                    / 10
-                                </span>
+                        <div className="vv-field-label">Rating (0–10)</div>
+                        <div className="vv-rating-scale mb-3">
+                            {[0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map((value) => {
+                                const isSelected = numericRating === value;
+                                return (
+                                    <button
+                                        key={value}
+                                        type="button"
+                                        className={`vv-rating-choice${isSelected ? ' vv-rating-choice--selected' : ''}`}
+                                        aria-pressed={isSelected}
+                                        onClick={() => setRating(value.toString())}
+                                    >
+                                        {value}
+                                    </button>
+                                );
+                            })}
+                        </div>
+                        <label htmlFor="rating-exact-input" className="vv-field-label">Exact score</label>
+                        <div className="vv-rating-scale">
+                            <button
+                                type="button"
+                                className="vv-btn vv-btn--quiet"
+                                onClick={handleDecrement}
+                                disabled={!rating || parseFloat(rating) <= 0}
+                                aria-label="Decrease rating by 0.1"
+                            >
+                                −
+                            </button>
+                            <div className="flex-grow-1">
+                                <input
+                                    id="rating-exact-input"
+                                    type="number"
+                                    className="vv-input vv-mono w-100 text-center"
+                                    placeholder="0.0"
+                                    step="0.1"
+                                    min="0"
+                                    max="10"
+                                    value={rating}
+                                    onChange={handleRatingChange}
+                                    autoFocus
+                                />
                             </div>
+                            <button
+                                type="button"
+                                className="vv-btn vv-btn--quiet"
+                                onClick={handleIncrement}
+                                disabled={rating && parseFloat(rating) >= 10}
+                                aria-label="Increase rating by 0.1"
+                            >
+                                +
+                            </button>
+                            <span className="vv-code-note text-nowrap">
+                                / 10
+                            </span>
                         </div>
                     </div>
-                    <div className="modal-footer border-0 pt-0 pb-4 px-4 d-flex gap-2">
-                        <button 
-                            className="btn rounded-pill px-4 fw-medium" 
+                    <div className="vv-modal-foot">
+                        <button
+                            type="button"
+                            className="vv-btn vv-btn--quiet"
                             onClick={onHide}
-                            style={{ 
-                                backgroundColor: 'var(--background)', 
-                                border: '1px solid rgba(var(--text-rgb), 0.2)',
-                                color: 'var(--text)'
-                            }}
                         >
                             Cancel
                         </button>
-                        <button 
-                            className="btn rounded-pill px-4 fw-bold" 
+                        <button
+                            type="button"
+                            className="vv-btn vv-btn--primary"
                             onClick={handleConfirm}
-                            style={{ 
-                                backgroundColor: 'var(--secondary)', 
-                                borderColor: 'var(--secondary)', 
-                                color: 'white'
-                            }}
                         >
                             Save & Mark Watched
                         </button>
@@ -223,7 +148,6 @@ const RatingModal = ({ show, onHide, onSave, itemName, type }) => {
                 </div>
             </div>
         </div>
-        </>
     );
 };
 

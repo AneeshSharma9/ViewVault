@@ -42,6 +42,7 @@ const VaultRecommendations = () => {
     const [genres, setGenres] = useState([]);
     const [analyzing, setAnalyzing] = useState(false);
     const [status, setStatus] = useState("");
+    const [errorState, setErrorState] = useState({ message: "", retry: null });
     const [hasRun, setHasRun] = useState(false);
 
     const [seedCtx, setSeedCtx] = useState(null); // { C, topGenres, lovedGenres, currentYear }
@@ -220,6 +221,7 @@ const VaultRecommendations = () => {
         setAnalyzing(true);
         setHasRun(true);
         setStatus("Analyzing your vault…");
+        setErrorState({ message: "", retry: null });
         orderRef.current = [];
 
         try {
@@ -323,7 +325,8 @@ const VaultRecommendations = () => {
             setStatus("");
         } catch (e) {
             console.error('Error generating recommendations:', e);
-            setStatus("Couldn't generate recommendations. Please try again.");
+            setStatus("");
+            setErrorState({ message: "Couldn't generate recommendations from TMDB.", retry: analyze });
         }
 
         setAnalyzing(false);
@@ -342,6 +345,7 @@ const VaultRecommendations = () => {
     const loadMorePool = async () => {
         if (!discoverParams || isLoadingMore || poolExhausted) return;
         setIsLoadingMore(true);
+        setErrorState({ message: "", retry: null });
 
         const topStart = poolPages.top + 1;
         const freshStart = poolPages.fresh + 1;
@@ -384,6 +388,7 @@ const VaultRecommendations = () => {
             }
         } catch (e) {
             console.error('Error loading more recommendations:', e);
+            setErrorState({ message: 'Could not load more titles from TMDB.', retry: loadMorePool });
         }
 
         setIsLoadingMore(false);
@@ -416,151 +421,162 @@ const VaultRecommendations = () => {
     };
 
     return (
-        <div className="fade-in">
-            <div className="search-hero">
-                <div className="container">
-                    <h1 className="search-title-premium animate-fade-in">Similar to Your Vault</h1>
-                    <p className="text-muted fs-5 animate-slide-up">Title-matched picks based on what's in “{listName || (isMovie ? "Movie Vault" : "TV Show Vault")}”.</p>
-                    <button className="btn btn-premium btn-premium-outline btn-sm rounded-pill px-4 mt-3" onClick={() => navigate(backPath)}>
-                        ← Back to Vault
+        <div className="vv-page">
+            <header className="vv-page-head">
+                <div>
+                    <p className="vv-kicker vv-kicker--accent">Recommendations</p>
+                    <h1 className="vv-page-title">Similar to Your Vault</h1>
+                    <p className="vv-page-subtitle">TMDB picks ranked by genres, origin countries, ratings and age ceiling from “{defaultLabel}”.</p>
+                </div>
+                <span className="vv-page-count">
+                    {loading ? 'Loading vault…' : items.length === 0 ? 'No titles' : `${visibleMovies.length} matches`}
+                </span>
+            </header>
+
+            <div className="vv-toolbar">
+                <button className="vv-btn vv-btn--quiet" onClick={() => navigate(backPath)}>
+                    ← Back to Vault
+                </button>
+                {!loading && items.length > 0 && (
+                    <>
+                        <div className="vv-pills" role="group" aria-label="In-vault filter">
+                            <button
+                                type="button"
+                                className={`vv-pill ${hideInVault ? 'vv-pill--active' : ''}`}
+                                onClick={() => { setHideInVault(prev => !prev); setPage(1); }}
+                                aria-pressed={hideInVault}
+                            >
+                                {hideInVault ? 'Hide In-Vault: On' : 'Hide In-Vault: Off'}
+                            </button>
+                        </div>
+                        <button className="vv-btn" onClick={analyze} disabled={analyzing}>
+                            {analyzing ? 'Re-analyzing…' : 'Re-analyze'}
+                        </button>
+                        <span className="vv-state-label">
+                            {visibleMovies.length} matches{hideInVault && hiddenCount > 0 ? ` · ${hiddenCount} in vault hidden` : ''}
+                        </span>
+                    </>
+                )}
+            </div>
+
+            {errorState.message && (
+                <div className="vv-error-banner" role="alert">
+                    {errorState.message}{' '}
+                    <button className="vv-btn--link" onClick={errorState.retry}>Retry</button>
+                </div>
+            )}
+
+            {loading && items.length === 0 ? (
+                <>
+                    <p className="vv-loading-note">Loading your vault…</p>
+                    <div className="vv-skeleton">
+                        {[0, 1, 2, 3].map(i => (
+                            <div className="vv-skeleton-row" key={i}>
+                                <div className="vv-skeleton-poster" />
+                                <div className="vv-skeleton-lines">
+                                    <div className="vv-skeleton-line vv-skeleton-line--title" />
+                                    <div className="vv-skeleton-line" />
+                                    <div className="vv-skeleton-line vv-skeleton-line--short" />
+                                </div>
+                            </div>
+                        ))}
+                    </div>
+                </>
+            ) : !loading && items.length === 0 ? (
+                <div className="vv-empty">
+                    <p className="vv-kicker">Empty vault</p>
+                    <h2 className="vv-empty-title">Your vault is empty</h2>
+                    <p className="vv-empty-copy">Add {isMovie ? 'movies' : 'shows'} to “{defaultLabel}” first, then generate recommendations based on its contents.</p>
+                    <button
+                        className="vv-btn vv-btn--primary"
+                        onClick={() => navigate(isMovie ? '/searchmovie' : '/searchtv')}
+                    >
+                        {isMovie ? 'Explore Movies' : 'Explore TV Shows'}
                     </button>
                 </div>
-            </div>
-
-            <div className="container pb-5 px-5">
-                {!loading && items.length === 0 && (
-                    <div className="mn-empty-state text-center animate-fade-in mt-4">
-                        <div className="display-1 mb-4">{isMovie ? '🎬' : '📺'}</div>
-                        <h2 className="fw-bold h1 mb-3">Your Vault is Empty</h2>
-                        <p className="text-muted fs-5 mb-4 mx-auto" style={{ maxWidth: '600px' }}>
-                            Add {isMovie ? 'movies' : 'shows'} to your vault first, then we'll recommend more picks in the same taste.
-                        </p>
-                        <button
-                            className="btn btn-premium btn-premium-primary px-5 py-3 shadow-sm rounded-pill fw-bold"
-                            onClick={() => navigate(isMovie ? '/searchmovie' : '/searchtv')}
-                        >
-                            {isMovie ? 'Explore Movies' : 'Explore TV Shows'}
-                        </button>
-                    </div>
-                )}
-
-                {(loading || hasRun) && items.length > 0 && (
-                    <div id="recs-results" className="mt-2">
-                        <div className="d-flex flex-wrap align-items-center justify-content-between mb-2 px-2 gap-2">
-                            <h3 className="mn-profile-name fs-2">Similar to “{listName || (isMovie ? "Movie Vault" : "TV Show Vault")}”</h3>
-                            <div className="d-flex align-items-center gap-2 flex-wrap">
-                                <span className="badge bg-primary rounded-pill px-3 py-2 fs-6 shadow-sm">
-                                    {visibleMovies.length} Match{hideInVault && hiddenCount > 0 ? ` (${hiddenCount} in vault hidden)` : ''}
-                                </span>
-                                <div className="form-check form-switch bg-light dark-mode-bg-dark rounded-pill px-4 py-2 border shadow-sm d-flex align-items-center gap-2 mb-0">
-                                    <input
-                                        className="form-check-input ms-0"
-                                        type="checkbox"
-                                        id="hideInVault"
-                                        checked={hideInVault}
-                                        onChange={(e) => { setHideInVault(e.target.checked); setPage(1); }}
-                                        style={{ cursor: 'pointer' }}
-                                    />
-                                    <label className="form-check-label small fw-bold mb-0" htmlFor="hideInVault" style={{ whiteSpace: 'nowrap' }}>
-                                        Hide In-Vault
-                                    </label>
-                                </div>
-                                <button className="btn btn-sm btn-premium btn-premium-outline rounded-pill px-3" onClick={analyze} disabled={analyzing}>
-                                    ↻ Re-analyze
-                                </button>
-                            </div>
+            ) : (hasRun || analyzing) ? (
+                <div id="recs-results">
+                    {analyzing ? (
+                        <div className="vv-status-box vv-status-box--accent" role="status">
+                            {status || "Analyzing your vault…"}
                         </div>
-                        <p className="text-muted small px-2 mb-4">Ranked by taste match, quality and freshness · Showing {showFrom}–{showTo} of {visibleMovies.length}</p>
+                    ) : allMovies.length === 0 ? (
+                        <div className="vv-empty">
+                            <p className="vv-kicker">No matches</p>
+                            <h2 className="vv-empty-title">No matches found</h2>
+                            <p className="vv-empty-copy">TMDB discover returned no titles for this vault's taste profile. Re-analyze or add more variety to your vault.</p>
+                            <button className="vv-btn" onClick={analyze}>Re-analyze</button>
+                        </div>
+                    ) : visibleMovies.length === 0 ? (
+                        <div className="vv-empty">
+                            <p className="vv-kicker">All in vault</p>
+                            <h2 className="vv-empty-title">Every match is already in a vault</h2>
+                            <p className="vv-empty-copy">Turn off Hide In-Vault to view all {orderedMovies.length} recommendations, or load more titles from TMDB.</p>
+                            <button className="vv-btn" onClick={() => { setHideInVault(false); setPage(1); }}>Show In-Vault Matches</button>
+                        </div>
+                    ) : (
+                        <>
+                            <p className="vv-status-line">Ranked by taste match, quality and freshness · Showing {showFrom}–{showTo} of {visibleMovies.length}</p>
+                            {isLoadingMore && <p className="vv-loading-note">Fetching additional titles from TMDB…</p>}
 
-                        {analyzing ? (
-                            <div className="text-center py-5">
-                                <div className="spinner-border text-primary mb-3" role="status" aria-hidden="true"></div>
-                                <p className="text-muted fs-5">{status || "Analyzing your vault…"}</p>
-                            </div>
-                        ) : allMovies.length === 0 ? (
-                            <div className="mn-empty-state text-center">
-                                <div className="display-1 mb-3">🤷</div>
-                                <h4 className="fw-bold mb-2">No matches found</h4>
-                                <p className="text-muted mb-0">Your vault's taste points at a very specific niche. Try adding more variety to your vault!</p>
-                            </div>
-                        ) : visibleMovies.length === 0 ? (
-                            <div className="mn-empty-state text-center">
-                                <div className="display-1 mb-3">✅</div>
-                                <h4 className="fw-bold mb-2">All caught up!</h4>
-                                <p className="text-muted mb-0">Every recommendation is already in one of your vaults.</p>
-                            </div>
-                        ) : (
-                            <>
-                                <MovieCardGrid
-                                    key={"vault-recs"}
-                                    movies={paged}
-                                    genres={genres}
-                                    movieRatings={{}}
-                                    ratings={ratings}
-                                    addedMovies={addedItems}
-                                    customVaults={customVaults}
-                                    handleAddMovie={handleAddToVault}
-                                    handleMoveTo={handleAddToVault}
-                                    defaultVaultName={defaultLabel}
-                                    loading={false}
-                                />
+                            <MovieCardGrid
+                                key={"vault-recs"}
+                                movies={paged}
+                                genres={genres}
+                                movieRatings={{}}
+                                ratings={ratings}
+                                addedMovies={addedItems}
+                                customVaults={customVaults}
+                                handleAddMovie={handleAddToVault}
+                                handleMoveTo={handleAddToVault}
+                                defaultVaultName={defaultLabel}
+                                loading={false}
+                            />
 
-                                {totalPages > 1 && (
-                                    <nav className="d-flex flex-wrap justify-content-center align-items-center gap-2 my-5" aria-label="Recommendation pages">
+                            {totalPages > 1 && (
+                                <nav className="vv-toolbar" aria-label="Recommendation pages">
+                                    <button
+                                        className="vv-btn vv-btn--quiet"
+                                        onClick={() => goToPage(safePage - 1)}
+                                        disabled={safePage === 1}
+                                    >
+                                        ← Previous
+                                    </button>
+                                    {Array.from({ length: totalPages }, (_, i) => i + 1).map(p => (
                                         <button
-                                            className="btn btn-premium btn-premium-outline px-4 py-2 fw-bold shadow-sm"
-                                            onClick={() => goToPage(safePage - 1)}
-                                            disabled={safePage === 1}
+                                            key={p}
+                                            className={`vv-btn ${p === safePage ? 'vv-btn--primary' : ''}`}
+                                            onClick={() => goToPage(p)}
+                                            aria-current={p === safePage ? "page" : undefined}
                                         >
-                                            ← Previous
+                                            {p}
                                         </button>
-                                        {Array.from({ length: totalPages }, (_, i) => i + 1).map(p => (
-                                            <button
-                                                key={p}
-                                                className={`btn px-3 py-2 fw-bold shadow-sm ${p === safePage ? "btn-premium btn-premium-primary" : "btn-premium btn-premium-outline"}`}
-                                                onClick={() => goToPage(p)}
-                                                aria-current={p === safePage ? "page" : undefined}
-                                            >
-                                                {p}
-                                            </button>
-                                        ))}
-                                        <button
-                                            className="btn btn-premium btn-premium-outline px-4 py-2 fw-bold shadow-sm"
-                                            onClick={() => goToPage(safePage + 1)}
-                                            disabled={safePage === totalPages}
-                                        >
-                                            Next →
-                                        </button>
-                                    </nav>
-                                )}
+                                    ))}
+                                    <button
+                                        className="vv-btn vv-btn--quiet"
+                                        onClick={() => goToPage(safePage + 1)}
+                                        disabled={safePage === totalPages}
+                                    >
+                                        Next →
+                                    </button>
+                                </nav>
+                            )}
 
-                                {safePage === totalPages && (
-                                    <div className="text-center mt-4">
-                                        <button
-                                            className="btn btn-premium btn-premium-outline px-5 py-3 shadow-sm fw-bold"
-                                            onClick={loadMorePool}
-                                            disabled={isLoadingMore || poolExhausted}
-                                        >
-                                            {isLoadingMore ? (
-                                                <>
-                                                    <span className="spinner-border spinner-border-sm me-2" role="status" aria-hidden="true"></span>
-                                                    Fetching More from TMDB...
-                                                </>
-                                            ) : poolExhausted ? "🎬 That's Every Match!" : "➕ Load More Similar Titles"}
-                                        </button>
-                                    </div>
-                                )}
-                            </>
-                        )}
-                    </div>
-                )}
-                {loading && items.length === 0 && (
-                    <div className="text-center py-5">
-                        <div className="spinner-border text-primary mb-3" role="status" aria-hidden="true"></div>
-                        <p className="text-muted fs-5">Loading your vault…</p>
-                    </div>
-                )}
-            </div>
+                            {safePage === totalPages && (
+                                <div className="vv-toolbar">
+                                    <button
+                                        className="vv-btn"
+                                        onClick={loadMorePool}
+                                        disabled={isLoadingMore || poolExhausted}
+                                    >
+                                        {isLoadingMore ? 'Fetching more from TMDB…' : poolExhausted ? 'No more matches in TMDB discover' : 'Load More Similar Titles'}
+                                    </button>
+                                </div>
+                            )}
+                        </>
+                    )}
+                </div>
+            ) : null}
 
             {!loading && <Footer />}
         </div>

@@ -25,6 +25,7 @@ const MovieNyte = () => {
     const [recommendedMovies, setRecommendedMovies] = useState([]);
     const [isSearching, setIsSearching] = useState(false);
     const [searchMessage, setSearchMessage] = useState("");
+    const [searchError, setSearchError] = useState("");
     const PAGE_SIZE = 30; // Movies shown per results page
     const POOL_TARGET = 200; // Keep querying TMDB on search until this many recommendations survive the filters (or none are left)
     const POOL_ROUND_SIZE = 4; // Top-rated pages fetched per round during initial search
@@ -415,10 +416,10 @@ const MovieNyte = () => {
             setFilteredMovies(filtered);
             if (filtered.length === 0) {
                 setSearchMessage(recommendedMovies.length > 0
-                    ? "No movies found matching the selected ratings and genres (already-watched titles are hidden). Try selecting different preferences!"
-                    : "No movies found matching everyone's preferences (already-watched titles are hidden). Try loosening some restrictions!");
+                    ? "No titles match the selected ratings and genres. Watched and in-vault films are hidden; edit a profile and run the search again."
+                    : "No titles match the active profiles. Watched and in-vault films are hidden; loosen a preference and run the search again.");
             } else {
-                setSearchMessage(`Found ${filtered.length} movies — ranked by group match, quality and freshness!`);
+                setSearchMessage(`${filtered.length} matching titles ranked by group match, scores and release year.`);
             }
         };
 
@@ -429,7 +430,8 @@ const MovieNyte = () => {
     const findMovies = async () => {
         orderRef.current = []; // Fresh search re-ranks everything by score from scratch
         setIsSearching(true);
-        setSearchMessage("Finding movies for everyone...");
+        setSearchError("");
+        setSearchMessage("Searching TMDB for matching films…");
         setRecommendedMovies([]);
         setFilteredMovies([]);
         setResultsPage(1);
@@ -440,7 +442,7 @@ const MovieNyte = () => {
             const enabledPeople = people.filter(p => p.enabled !== false);
 
             if (enabledPeople.length === 0) {
-                setSearchMessage("No enabled profiles. Please enable at least one profile to search for movies.");
+                setSearchMessage("Enable at least one viewer profile before running the search.");
                 setIsSearching(false);
                 return;
             }
@@ -568,7 +570,7 @@ const MovieNyte = () => {
                 addedLastRound = newOnes.length > 0;
                 topPage += POOL_ROUND_SIZE;
                 freshPage += 1;
-                setSearchMessage(`Scanning TMDB… ${Math.min(kept, POOL_TARGET)} group recommendations found so far`);
+                setSearchMessage(`Scanning TMDB… ${Math.min(kept, POOL_TARGET)} matches so far`);
                 if (allMovies.length >= 800) break; // safety bound on total candidates scanned
             }
 
@@ -580,15 +582,16 @@ const MovieNyte = () => {
             }
 
             if (allMovies.length === 0) {
-                setSearchMessage("No movies found matching everyone's preferences. Try loosening some restrictions!");
+                setSearchMessage("No titles match the active profiles on TMDB.");
             } else {
-                setSearchMessage("Fetching movie ratings and filtering...");
+                setSearchMessage("Fetching US age ratings and applying filters…");
             }
             setMovieRatings(ratings);
             setRecommendedMovies(allMovies);
         } catch (error) {
             console.error('Error finding movies:', error);
-            setSearchMessage("Error finding movies. Please try again.");
+            setSearchMessage("");
+            setSearchError("TMDB discovery failed. Check your connection or API key, then retry.");
         }
 
         setIsSearching(false);
@@ -755,371 +758,387 @@ const MovieNyte = () => {
         }, 60);
     };
 
+    const countryName = (code) => countries.find(c => c.iso_3166_1 === code)?.english_name || code;
+
     return (
-        <div>
-            <div className="search-hero">
-                <div className="container">
-                    <h1 className="search-title-premium animate-fade-in">MovieNyte™</h1>
-                    <p className="text-muted fs-5 animate-slide-up">The ultimate group decision maker for your next cinema session.</p>
-                </div>
-            </div>
-
-            <div className="container pb-5 px-5">
+        <div className="vv-page">
+            <header className="vv-page-head">
                 <div>
-                    <div className="p-0">
+                    <p className="vv-kicker vv-kicker--accent">Group picks</p>
+                    <h1 className="vv-page-title">MovieNyte</h1>
+                    <p className="vv-page-subtitle">Set one preference profile per viewer, then filter TMDB to films everyone accepts.</p>
+                </div>
+                <span className="vv-page-count">
+                    {loadingProfiles
+                        ? 'Loading profiles…'
+                        : `${people.length} ${people.length === 1 ? 'profile' : 'profiles'}${filteredMovies.length > 0 ? ` · ${filteredMovies.length} results` : ''}`}
+                </span>
+            </header>
 
-                        <div className="mn-profile-grid animate-fade-in">
-                            {!loadingProfiles && people?.map((person, index) => (
-                                <div key={person.id || index} className="mn-profile-card shadow-sm animate-slide-up">
-                                    <div className="mn-profile-header">
-                                        <div className="d-flex align-items-center gap-2">
-                                            <h3 className="mn-profile-name">{person.name}</h3>
-                                            <span className={`mn-status-badge ${person.enabled !== false ? 'mn-status-enabled' : 'mn-status-disabled'}`}>
-                                                {person.enabled !== false ? 'Active' : 'Idle'}
+            {loadingProfiles ? (
+                <div className="vv-skeleton" role="status" aria-live="polite">
+                    <div className="vv-loading-note">Loading viewer profiles…</div>
+                    {[0, 1, 2].map(i => (
+                        <div className="vv-skeleton-row" key={i}>
+                            <div className="vv-skeleton-lines">
+                                <div className="vv-skeleton-line vv-skeleton-line--title" />
+                                <div className="vv-skeleton-line vv-skeleton-line--short" />
+                            </div>
+                        </div>
+                    ))}
+                </div>
+            ) : (
+                <>
+                    {searchError && (
+                        <div className="vv-error-banner" role="alert">
+                            {searchError}{' '}
+                            <button type="button" className="vv-btn--link" onClick={findMovies}>Retry</button>
+                        </div>
+                    )}
+
+                    {people.length === 0 ? (
+                        <div className="vv-empty">
+                            <p className="vv-kicker">No viewers</p>
+                            <h2 className="vv-empty-title">Add a viewer to start</h2>
+                            <p className="vv-empty-copy">Each viewer gets one profile of genres, US age ratings, release year, runtime and origin country.</p>
+                            <button type="button" className="vv-btn vv-btn--primary" onClick={addPerson}>Add a viewer</button>
+                        </div>
+                    ) : (
+                        <div className="vv-profiles">
+                            {people.map((person, index) => (
+                                <section
+                                    key={person.id || index}
+                                    className={`vv-profile${person.enabled !== false || currentPerson === index ? ' vv-profile--active' : ''}`}
+                                >
+                                    <div className="vv-profile-head">
+                                        <div>
+                                            <h3 className="vv-profile-name">{person.name}</h3>
+                                            <span className="vv-state-label">{person.enabled !== false ? 'Included in search' : 'Excluded from search'}</span>
+                                        </div>
+                                        <div className="vv-pills">
+                                            <button
+                                                type="button"
+                                                className={`vv-action-mini${person.enabled !== false ? ' vv-action-mini--accent' : ''}`}
+                                                onClick={() => toggleProfileEnabled(index)}
+                                                aria-pressed={person.enabled !== false}
+                                            >
+                                                {person.enabled !== false ? 'Enabled' : 'Disabled'}
+                                            </button>
+                                            <button type="button" className="vv-action-mini" onClick={() => setCurrentPerson(index)}>Edit</button>
+                                            <button type="button" className="vv-action-mini" onClick={() => deletePerson(index)} aria-label={`Remove ${person.name}`}>Remove</button>
+                                        </div>
+                                    </div>
+
+                                    <div className="vv-pref-group">
+                                        <p className="vv-pref-label">Genres</p>
+                                        <div className="vv-pills">
+                                            {person.preferences.genre.length > 0 ? (
+                                                person.preferences.genre.map((g, i) => (
+                                                    <span key={i} className="vv-pill vv-pill--active">{g}</span>
+                                                ))
+                                            ) : (
+                                                <span className="vv-pill vv-pill--empty">Any genre</span>
+                                            )}
+                                        </div>
+                                    </div>
+
+                                    <div className="vv-pref-group">
+                                        <p className="vv-pref-label">US age ratings</p>
+                                        <div className="vv-pills">
+                                            {person.preferences.rating.length > 0 ? (
+                                                person.preferences.rating.map((r, i) => (
+                                                    <span key={i} className="vv-pill vv-pill--active">{r}</span>
+                                                ))
+                                            ) : (
+                                                <span className="vv-pill vv-pill--empty">Any rating</span>
+                                            )}
+                                        </div>
+                                    </div>
+
+                                    <div className="vv-pref-group">
+                                        <p className="vv-pref-label">Release, runtime &amp; origin</p>
+                                        <div className="vv-pills">
+                                            <span className={`vv-pill${person.preferences.year ? ' vv-pill--active' : ' vv-pill--empty'}`}>
+                                                {person.preferences.year ? `From ${person.preferences.year}` : 'Any year'}
+                                            </span>
+                                            <span className={`vv-pill${person.preferences.runtime ? ' vv-pill--active' : ' vv-pill--empty'}`}>
+                                                {person.preferences.runtime ? `Up to ${person.preferences.runtime}h` : 'Any runtime'}
+                                            </span>
+                                            <span className={`vv-pill${person.preferences.country ? ' vv-pill--active' : ' vv-pill--empty'}`}>
+                                                {person.preferences.country ? countryName(person.preferences.country) : 'Any country'}
                                             </span>
                                         </div>
-                                        <button
-                                            type="button"
-                                            className="mn-delete-btn"
-                                            onClick={() => deletePerson(index)}
-                                            title="Remove Profile"
-                                        >
-                                            <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" viewBox="0 0 16 16">
-                                                <path d="M4.646 4.646a.5.5 0 0 1 .708 0L8 7.293l2.646-2.647a.5.5 0 0 1 .708.708L8.707 8l2.647 2.646a.5.5 0 0 1-.708.708L8 8.707l-2.646 2.647a.5.5 0 0 1-.708-.708L7.293 8 4.646 5.354a.5.5 0 0 1 0-.708z" />
-                                            </svg>
-                                        </button>
                                     </div>
+                                </section>
+                            ))}
+                        </div>
+                    )}
 
-                                    <div className="mn-pref-group mn-genres-section">
-                                        <label className="mn-pref-label">Favorite Genres</label>
-                                        <div className="mn-pref-pills">
-                                            {person.preferences.genre.length > 0 ? (
-                                                person.preferences.genre.map((g, i) => <span key={i} className="mn-pill">{g}</span>)
-                                            ) : (
-                                                <span className="mn-pill empty">Any Genre</span>
-                                            )}
-                                        </div>
-                                    </div>
+                    <div className="vv-nyte-bar">
+                        <button type="button" className="vv-btn" onClick={addPerson}>Add a viewer</button>
+                        <button
+                            type="button"
+                            className="vv-btn vv-btn--primary"
+                            onClick={findMovies}
+                            disabled={isSearching || people.length === 0}
+                        >
+                            {isSearching ? 'Searching TMDB…' : 'Run the search'}
+                        </button>
+                        <div className="form-check">
+                            <input
+                                className="form-check-input"
+                                type="checkbox"
+                                id="excludeInVault"
+                                checked={excludeInVault}
+                                onChange={(e) => setExcludeInVault(e.target.checked)}
+                            />
+                            <label className="form-check-label" htmlFor="excludeInVault">Hide in-vault titles</label>
+                        </div>
+                        <div className="form-check">
+                            <input
+                                className="form-check-input"
+                                type="checkbox"
+                                id="excludeAnimated"
+                                checked={excludeAnimated}
+                                onChange={(e) => setExcludeAnimated(e.target.checked)}
+                            />
+                            <label className="form-check-label" htmlFor="excludeAnimated">Exclude animation</label>
+                        </div>
+                    </div>
 
-                                    <div className="mn-pref-group mn-ratings-section">
-                                        <label className="mn-pref-label">Age Restrictions</label>
-                                        <div className="mn-pref-pills">
-                                            {person.preferences.rating.length > 0 ? (
-                                                person.preferences.rating.map((r, i) => <span key={i} className="mn-pill">{r}</span>)
-                                            ) : (
-                                                <span className="mn-pill empty">No restrictions</span>
-                                            )}
-                                        </div>
-                                    </div>
+                    {!isSearching && !hasTypedSearch && filteredMovies.length === 0 && (
+                        <div className="vv-empty">
+                            <p className="vv-kicker">Getting started</p>
+                            <h2 className="vv-empty-title">Set preferences, then search TMDB</h2>
+                            <p className="vv-empty-copy">Edit each viewer's profile to choose genres, US age ratings, minimum year, maximum runtime and origin country. The search ranks titles by group match.</p>
+                            <div className="vv-modal-actions">
+                                <button type="button" className="vv-btn" onClick={addPerson}>Add a viewer</button>
+                                <button type="button" className="vv-btn vv-btn--primary" onClick={findMovies} disabled={people.length === 0}>Run the search</button>
+                            </div>
+                        </div>
+                    )}
 
-                                    <div className="row g-2 mt-4">
-                                        <div className="col-6">
-                                            <div className="mn-pref-group mb-0">
-                                                <label className="mn-pref-label">Min Year</label>
-                                                <span className="mn-pill d-block text-center">{person.preferences.year || 'Any'}</span>
-                                            </div>
-                                        </div>
-                                        <div className="col-6">
-                                            <div className="mn-pref-group mb-0">
-                                                <label className="mn-pref-label">Max Runtime</label>
-                                                <span className="mn-pill d-block text-center">{person.preferences.runtime ? `${person.preferences.runtime}h` : 'Any'}</span>
-                                            </div>
-                                        </div>
-                                    </div>
+                    {searchMessage && hasTypedSearch && !searchError && (
+                        <p className="vv-status-line" role="status">{searchMessage}</p>
+                    )}
 
-                                    <div className="d-flex align-items-center gap-3 mt-auto pt-3">
-                                        <button
-                                            type="button"
-                                            className="btn btn-outline-primary mn-edit-btn"
-                                            data-bs-toggle="modal"
-                                            data-bs-target="#staticBackdrop"
-                                            onClick={() => setCurrentPerson(index)}
-                                        >
-                                            Edit Preferences
-                                        </button>
-                                        <div className="form-check form-switch mb-0">
-                                            <input
-                                                className="form-check-input"
-                                                type="checkbox"
-                                                id={`enable-${index}`}
-                                                checked={person.enabled !== false}
-                                                onChange={() => toggleProfileEnabled(index)}
-                                                style={{ cursor: 'pointer', transform: 'scale(1.2)' }}
-                                            />
-                                        </div>
+                    {isSearching && (
+                        <div className="vv-skeleton" role="status" aria-live="polite">
+                            <div className="vv-loading-note">{searchMessage || 'Searching TMDB for matching films…'}</div>
+                            {[0, 1, 2, 3].map(i => (
+                                <div className="vv-skeleton-row" key={i}>
+                                    <div className="vv-skeleton-poster" />
+                                    <div className="vv-skeleton-lines">
+                                        <div className="vv-skeleton-line vv-skeleton-line--title" />
+                                        <div className="vv-skeleton-line vv-skeleton-line--short" />
                                     </div>
                                 </div>
                             ))}
                         </div>
+                    )}
 
-                        {!loadingProfiles && (
-                            <>
-                                <div className="mn-action-bar-premium animate-slide-up">
-                                    <button className="btn btn-premium btn-premium-outline py-2 px-4 shadow-sm" onClick={addPerson}>
-                                        <span className="me-2">➕</span> Add Member
-                                    </button>
-                                    <button
-                                        className="btn btn-premium btn-premium-primary py-3 px-5 flex-grow-1 shadow-sm"
-                                        onClick={findMovies}
-                                        disabled={isSearching || people.length === 0}
-                                        style={{ borderRadius: '100px' }}
-                                    >
-                                        {isSearching ? (
-                                            <>
-                                                <span className="spinner-border spinner-border-sm me-2" role="status" aria-hidden="true"></span>
-                                                Calculating Best Matches...
-                                            </>
-                                        ) : "✨ Find Our Common Movies"}
-                                    </button>
-                                    <div className="form-check form-switch ms-md-3 bg-light dark-mode-bg-dark rounded-pill px-4 py-2 border shadow-sm d-flex align-items-center gap-2">
-                                        <input
-                                            className="form-check-input ms-0"
-                                            type="checkbox"
-                                            id="excludeInVault"
-                                            checked={excludeInVault}
-                                            onChange={(e) => setExcludeInVault(e.target.checked)}
-                                            style={{ cursor: 'pointer' }}
-                                        />
-                                        <label className="form-check-label small fw-bold mb-0" htmlFor="excludeInVault" style={{ whiteSpace: 'nowrap' }}>
-                                            Hide In-Vault
-                                        </label>
-                                    </div>
-                                    <div className="form-check form-switch ms-md-3 bg-light dark-mode-bg-dark rounded-pill px-4 py-2 border shadow-sm d-flex align-items-center gap-2">
-                                        <input
-                                            className="form-check-input ms-0"
-                                            type="checkbox"
-                                            id="excludeAnimated"
-                                            checked={excludeAnimated}
-                                            onChange={(e) => setExcludeAnimated(e.target.checked)}
-                                            style={{ cursor: 'pointer' }}
-                                        />
-                                        <label className="form-check-label small fw-bold mb-0" htmlFor="excludeAnimated" style={{ whiteSpace: 'nowrap' }}>
-                                            No Animation
-                                        </label>
-                                    </div>
-                                </div>
-
-                                {filteredMovies.length === 0 && !isSearching && !hasTypedSearch && (
-                                    <div className="mn-empty-state text-center animate-fade-in">
-                                        <div className="display-1 mb-4">🏠</div>
-                                        <h2 className="fw-bold h1 mb-3">Welcome to MovieNyte</h2>
-                                        <p className="text-muted fs-5 mb-0 mx-auto" style={{ maxWidth: '600px' }}>
-                                            Add your friends, set their preferences, and we'll help you find the perfect movie that caters to everyone's taste.
-                                        </p>
-                                    </div>
-                                )}
-
-                                {searchMessage && hasTypedSearch && (
-                                    <div className={`alert ${filteredMovies.length > 0 ? 'alert-success' : 'alert-info'} rounded-4 border-0 shadow-sm animate-fade-in mt-4`}>
-                                        <div className="d-flex align-items-center gap-2">
-                                            <span className="fs-4" role="img" aria-label="icon">{filteredMovies.length > 0 ? '✨' : 'ℹ️'}</span>
-                                            <span className="fw-medium">{searchMessage}</span>
-                                        </div>
-                                    </div>
-                                )}
-
-                                {(filteredMovies.length > 0 || isSearching) && (
-                                    <div className="mt-5 animate-slide-up" id="mn-results">
-                                        <div className="d-flex flex-wrap align-items-center justify-content-between mb-2 px-2 gap-2">
-                                            <h3 className="mn-profile-name fs-2">Recommended for Your Group</h3>
-                                            <span className="badge bg-primary rounded-pill px-3 py-2 fs-6 shadow-sm">{filteredMovies.length} Matching Results</span>
-                                        </div>
-                                        <p className="text-muted small px-2 mb-4">Ranked by group match, quality and freshness · Showing {showFrom}–{showTo} of {filteredMovies.length}</p>
-                                        <MovieCardGrid
-                                            key={isSearching ? "loading" : "results"}
-                                            movies={pagedMovies}
-                                            genres={genres}
-                                            movieRatings={movieRatings}
-                                            ratings={scoresById}
-                                            addedMovies={addedMovies}
-                                            customVaults={customVaults}
-                                            handleAddMovie={handleAddMovie}
-                                            handleMoveTo={handleAddMovie}
-                                            loading={isSearching}
-                                        />
-
-                                        {totalResultPages > 1 && (
-                                            <nav className="d-flex flex-wrap justify-content-center align-items-center gap-2 my-5" aria-label="Recommendations pages">
-                                                <button
-                                                    className="btn btn-premium btn-premium-outline px-4 py-2 fw-bold shadow-sm"
-                                                    onClick={() => goToResultsPage(safeResultsPage - 1)}
-                                                    disabled={safeResultsPage === 1}
-                                                >
-                                                    ← Previous
-                                                </button>
-                                                {Array.from({ length: totalResultPages }, (_, i) => i + 1).map(page => (
-                                                    <button
-                                                        key={page}
-                                                        className={`btn px-3 py-2 fw-bold shadow-sm ${page === safeResultsPage ? 'btn-premium btn-premium-primary' : 'btn-premium btn-premium-outline'}`}
-                                                        onClick={() => goToResultsPage(page)}
-                                                        aria-current={page === safeResultsPage ? 'page' : undefined}
-                                                    >
-                                                        {page}
-                                                    </button>
-                                                ))}
-                                                <button
-                                                    className="btn btn-premium btn-premium-outline px-4 py-2 fw-bold shadow-sm"
-                                                    onClick={() => goToResultsPage(safeResultsPage + 1)}
-                                                    disabled={safeResultsPage === totalResultPages}
-                                                >
-                                                    Next →
-                                                </button>
-                                            </nav>
-                                        )}
-
-                                        {safeResultsPage === totalResultPages && !isSearching && filteredMovies.length > 0 && (
-                                            <div className="text-center mt-4">
-                                                <button
-                                                    className="btn btn-premium btn-premium-outline px-5 py-3 shadow-sm fw-bold"
-                                                    onClick={loadMorePool}
-                                                    disabled={isLoadingMore || poolExhausted}
-                                                >
-                                                    {isLoadingMore ? (
-                                                        <>
-                                                            <span className="spinner-border spinner-border-sm me-2" role="status" aria-hidden="true"></span>
-                                                            Fetching More from TMDB...
-                                                        </>
-                                                    ) : poolExhausted ? "🎬 That's Every Matching Movie!" : "➕ Load More Movies"}
-                                                </button>
-                                                {!poolExhausted && !isLoadingMore && (
-                                                    <p className="text-muted small mt-2 mb-0">Fetches more unique matches — they'll be added to new pages after this one.</p>
-                                                )}
-                                            </div>
-                                        )}
-                                    </div>
-                                )}
-                            </>
-                        )}
-                    </div>
-                </div>
-            </div>
-
-            <div className="modal fade" id="staticBackdrop" data-bs-backdrop="static" data-bs-keyboard="false" tabIndex="-1" aria-labelledby="staticBackdropLabel" aria-hidden="true">
-                <div className="modal-dialog modal-dialog-centered modal-lg modal-dialog-scrollable">
-                    <div className="modal-content rounded-4 border-0 shadow-lg">
-                        <div className="modal-header border-0 pb-0">
-                            <div>
-                                <h1 className="modal-title fs-4 fw-bold" id="staticBackdropLabel">Edit Preferences</h1>
-                                <p className="text-muted small mb-0">Customize {customName}'s movie matching settings</p>
+                    {!isSearching && hasTypedSearch && !searchError && filteredMovies.length === 0 && (
+                        <div className="vv-empty">
+                            <p className="vv-kicker">No matches</p>
+                            <h2 className="vv-empty-title">No films match these preferences</h2>
+                            <p className="vv-empty-copy">Edit a viewer's limits or clear the in-vault and animation exclusions, then run the search again.</p>
+                            <div className="vv-modal-actions">
+                                <button type="button" className="vv-btn" onClick={addPerson}>Add a viewer</button>
+                                <button type="button" className="vv-btn vv-btn--primary" onClick={findMovies}>Run the search</button>
                             </div>
-                            <button type="button" className="btn-close" data-bs-dismiss="modal" aria-label="Close" onClick={handleCloseModal}></button>
                         </div>
-                        <div className="modal-body py-4">
-                            <form>
-                                <div className="mb-4">
-                                    <label className="form-label fw-bold text-uppercase small text-muted letter-spacing-1">Profile Name</label>
-                                    <input
-                                        type="text"
-                                        className="form-control form-control-lg bg-light border-0 rounded-3"
-                                        placeholder="Enter person's name"
-                                        value={customName}
-                                        onChange={handleNameChange}
-                                    />
-                                </div>
+                    )}
 
-                                <div className="mb-4">
-                                    <label className="form-label fw-bold text-uppercase small text-muted letter-spacing-1 mb-3">Favorite Genres</label>
-                                    <div className="d-flex flex-wrap gap-2">
-                                        {genres?.map(genre => {
-                                            const isSelected = tempPreferences.genre.includes(genre.name);
-                                            return (
-                                                <div
-                                                    key={genre.id}
-                                                    onClick={() => handlePreferenceChange({ target: { name: 'genre', value: genre.name, checked: !isSelected } })}
-                                                    className={`px-3 py-2 rounded-pill border transition-all ${isSelected
-                                                        ? 'bg-primary text-white border-primary shadow-sm'
-                                                        : 'bg-light border-light text-muted hover-bg-gray'
-                                                        }`}
-                                                    style={{ cursor: 'pointer', userSelect: 'none', transition: 'all 0.2s', fontSize: '0.9rem', fontWeight: isSelected ? '600' : '400' }}
-                                                >
-                                                    {genre.name} {isSelected && '✓'}
-                                                </div>
-                                            );
-                                        })}
+                    {!isSearching && filteredMovies.length > 0 && (
+                        <section id="mn-results">
+                            <p className="vv-kicker">TMDB results</p>
+                            <h2 className="vv-subhead">Recommended for the group</h2>
+                            <p className="vv-status-line">
+                                Showing {showFrom}–{showTo} of {filteredMovies.length} matching titles · ranked by group match, scores and release year.
+                            </p>
+                            <MovieCardGrid
+                                key="results"
+                                movies={pagedMovies}
+                                genres={genres}
+                                movieRatings={movieRatings}
+                                ratings={scoresById}
+                                addedMovies={addedMovies}
+                                customVaults={customVaults}
+                                handleAddMovie={handleAddMovie}
+                                handleMoveTo={handleAddMovie}
+                                loading={isSearching}
+                            />
+
+                            {totalResultPages > 1 && (
+                                <nav className="vv-toolbar" aria-label="Recommendations pages">
+                                    <button
+                                        type="button"
+                                        className="vv-btn"
+                                        onClick={() => goToResultsPage(safeResultsPage - 1)}
+                                        disabled={safeResultsPage === 1}
+                                    >
+                                        Previous
+                                    </button>
+                                    {Array.from({ length: totalResultPages }, (_, i) => i + 1).map(page => (
+                                        <button
+                                            key={page}
+                                            type="button"
+                                            className={`vv-btn${page === safeResultsPage ? ' vv-btn--primary' : ''}`}
+                                            onClick={() => goToResultsPage(page)}
+                                            aria-current={page === safeResultsPage ? 'page' : undefined}
+                                        >
+                                            {page}
+                                        </button>
+                                    ))}
+                                    <button
+                                        type="button"
+                                        className="vv-btn"
+                                        onClick={() => goToResultsPage(safeResultsPage + 1)}
+                                        disabled={safeResultsPage === totalResultPages}
+                                    >
+                                        Next
+                                    </button>
+                                </nav>
+                            )}
+
+                            {safeResultsPage === totalResultPages && (
+                                <div className="vv-toolbar">
+                                    <button
+                                        type="button"
+                                        className="vv-btn"
+                                        onClick={loadMorePool}
+                                        disabled={isLoadingMore || poolExhausted}
+                                    >
+                                        {isLoadingMore ? 'Fetching more from TMDB…' : poolExhausted ? 'No more TMDB pages available' : 'Load more movies'}
+                                    </button>
+                                    {isLoadingMore && <span className="vv-loading-note">Fetching further TMDB pages…</span>}
+                                    {!poolExhausted && !isLoadingMore && (
+                                        <span className="vv-status-line">Fetches more TMDB pages and adds new matches to the results.</span>
+                                    )}
+                                </div>
+                            )}
+                        </section>
+                    )}
+
+                    {currentPerson !== null && people[currentPerson] && (
+                        <div className="modal fade show d-block vv-modal-backdrop" tabIndex="-1" onClick={handleCloseModal}>
+                            <div className="modal-dialog modal-dialog-centered vv-modal vv-modal--wide" onClick={(e) => e.stopPropagation()}>
+                                <div className="modal-content">
+                                    <div className="vv-modal-head">
+                                        <div>
+                                            <p className="vv-kicker vv-kicker--flush">Viewer profile</p>
+                                            <h2 className="vv-modal-title">Edit preferences</h2>
+                                        </div>
+                                        <button type="button" className="btn-close" aria-label="Close" onClick={handleCloseModal} />
                                     </div>
-                                    <div className="form-text mt-2 small">Select specific genres or leave empty for all.</div>
-                                </div>
-
-                                <div className="mb-4">
-                                    <label className="form-label fw-bold text-uppercase small text-muted letter-spacing-1 mb-3">Max Rating (Age)</label>
-                                    <div className="d-flex flex-wrap gap-2">
-                                        {['G', 'PG', 'PG-13', 'R', 'NR'].map(rating => {
-                                            const isSelected = tempPreferences.rating.includes(rating);
-                                            return (
-                                                <div
-                                                    key={rating}
-                                                    onClick={() => handlePreferenceChange({ target: { name: 'rating', value: rating, checked: !isSelected } })}
-                                                    className={`px-4 py-2 rounded-pill border transition-all ${isSelected
-                                                        ? 'bg-primary text-white border-primary shadow-sm'
-                                                        : 'bg-light border-light text-muted hover-bg-gray'
-                                                        }`}
-                                                    style={{ cursor: 'pointer', userSelect: 'none', transition: 'all 0.2s', fontWeight: 'bold' }}
-                                                >
-                                                    {rating}
-                                                </div>
-                                            );
-                                        })}
-                                    </div>
-                                    <div className="form-text mt-2 small">Select the highest content ratings allowed.</div>
-                                </div>
-
-                                <div className="row g-3">
-                                    <div className="col-md-4">
-                                        <div className="mb-3">
-                                            <label className="form-label fw-bold text-uppercase small text-muted letter-spacing-1">Min. Year</label>
+                                    <div className="vv-modal-body">
+                                        <form onSubmit={(e) => { e.preventDefault(); handleSavePreferences(); }}>
+                                            <label className="vv-field-label" htmlFor="profile-name">Profile name</label>
                                             <input
-                                                type="number"
-                                                className="form-control bg-light border-0 rounded-3"
-                                                name="year"
-                                                placeholder="e.g. 2010"
-                                                value={tempPreferences.year}
-                                                onChange={handlePreferenceChange}
+                                                id="profile-name"
+                                                type="text"
+                                                className="vv-input w-100 mb-4"
+                                                placeholder="Enter a name"
+                                                value={customName}
+                                                onChange={handleNameChange}
                                             />
-                                        </div>
+
+                                            <span className="vv-field-label">Genres</span>
+                                            <div className="vv-pills mb-3">
+                                                {genres.map(genre => {
+                                                    const isSelected = tempPreferences.genre.includes(genre.name);
+                                                    return (
+                                                        <button
+                                                            key={genre.id}
+                                                            type="button"
+                                                            className={`vv-pill${isSelected ? ' vv-pill--active' : ''}`}
+                                                            onClick={() => handlePreferenceChange({ target: { name: 'genre', value: genre.name, checked: !isSelected } })}
+                                                            aria-pressed={isSelected}
+                                                        >
+                                                            {genre.name}
+                                                        </button>
+                                                    );
+                                                })}
+                                            </div>
+                                            <p className="vv-code-note mb-4">Leave all genres unselected to allow any genre.</p>
+
+                                            <span className="vv-field-label">Allowed US age ratings</span>
+                                            <div className="vv-pills mb-3">
+                                                {['G', 'PG', 'PG-13', 'R', 'NR'].map(rating => {
+                                                    const isSelected = tempPreferences.rating.includes(rating);
+                                                    return (
+                                                        <button
+                                                            key={rating}
+                                                            type="button"
+                                                            className={`vv-pill${isSelected ? ' vv-pill--active' : ''}`}
+                                                            onClick={() => handlePreferenceChange({ target: { name: 'rating', value: rating, checked: !isSelected } })}
+                                                            aria-pressed={isSelected}
+                                                        >
+                                                            {rating}
+                                                        </button>
+                                                    );
+                                                })}
+                                            </div>
+                                            <p className="vv-code-note mb-4">Leave all ratings unselected to allow any rating.</p>
+
+                                            <div className="row g-3">
+                                                <div className="col-md-4">
+                                                    <label className="vv-field-label" htmlFor="pref-year">Minimum release year</label>
+                                                    <input
+                                                        id="pref-year"
+                                                        type="number"
+                                                        className="vv-input w-100"
+                                                        name="year"
+                                                        placeholder="e.g. 2010"
+                                                        value={tempPreferences.year}
+                                                        onChange={handlePreferenceChange}
+                                                    />
+                                                </div>
+                                                <div className="col-md-4">
+                                                    <label className="vv-field-label" htmlFor="pref-runtime">Maximum runtime (hours)</label>
+                                                    <input
+                                                        id="pref-runtime"
+                                                        type="number"
+                                                        step="0.5"
+                                                        className="vv-input w-100"
+                                                        name="runtime"
+                                                        placeholder="e.g. 2.5"
+                                                        value={tempPreferences.runtime}
+                                                        onChange={handlePreferenceChange}
+                                                    />
+                                                </div>
+                                                <div className="col-md-4">
+                                                    <label className="vv-field-label" htmlFor="pref-country">Origin country</label>
+                                                    <select
+                                                        id="pref-country"
+                                                        className="vv-input w-100"
+                                                        name="country"
+                                                        value={tempPreferences.country}
+                                                        onChange={handlePreferenceChange}
+                                                    >
+                                                        <option value="">Any country</option>
+                                                        {countries.map(country => (
+                                                            <option key={country.iso_3166_1} value={country.iso_3166_1}>
+                                                                {country.english_name}
+                                                            </option>
+                                                        ))}
+                                                    </select>
+                                                </div>
+                                            </div>
+                                        </form>
                                     </div>
-                                    <div className="col-md-4">
-                                        <div className="mb-3">
-                                            <label className="form-label fw-bold text-uppercase small text-muted letter-spacing-1">Max Runtime (hrs)</label>
-                                            <input
-                                                type="number"
-                                                className="form-control bg-light border-0 rounded-3"
-                                                name="runtime"
-                                                placeholder="e.g. 2.5"
-                                                value={tempPreferences.runtime}
-                                                onChange={handlePreferenceChange}
-                                            />
-                                        </div>
-                                    </div>
-                                    <div className="col-md-4">
-                                        <div className="mb-3">
-                                            <label className="form-label fw-bold text-uppercase small text-muted letter-spacing-1">Origin Country</label>
-                                            <select
-                                                className="form-select bg-light border-0 rounded-3"
-                                                name="country"
-                                                value={tempPreferences.country}
-                                                onChange={handlePreferenceChange}
-                                            >
-                                                <option value="">Any Country</option>
-                                                {countries.map(country => (
-                                                    <option key={country.iso_3166_1} value={country.iso_3166_1}>
-                                                        {country.english_name}
-                                                    </option>
-                                                ))}
-                                            </select>
-                                        </div>
+                                    <div className="vv-modal-foot">
+                                        <button type="button" className="vv-btn" onClick={handleCloseModal}>Cancel</button>
+                                        <button type="button" className="vv-btn vv-btn--primary" onClick={handleSavePreferences}>Save preferences</button>
                                     </div>
                                 </div>
-                            </form>
+                            </div>
                         </div>
-                        <div className="modal-footer border-0 pt-0 pb-4 pe-4">
-                            <button type="button" className="btn btn-light rounded-pill px-4" data-bs-dismiss="modal" onClick={handleCloseModal}>Cancel</button>
-                            <button type="button" className="btn btn-primary rounded-pill px-4 shadow-sm fw-bold" data-bs-dismiss="modal" onClick={handleSavePreferences}>Save Preferences</button>
-                        </div>
-                    </div>
-                </div>
-            </div>
+                    )}
+                </>
+            )}
 
-            {!loadingProfiles && <Footer />}
+            <Footer />
         </div>
     );
 };

@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useMemo } from "react";
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import Footer from "./Footer";
 import MediaCard from "../components/MediaCard";
@@ -13,6 +13,7 @@ import MediaFilters from "../components/MediaFilters";
 import EditWatchSites from "../components/EditWatchSites";
 import EditStreamingServices from "../components/EditStreamingServices";
 import ScrollControls from "../components/ScrollControls";
+import LoadingLedger from "../components/LoadingLedger";
 import useUserVaults from "../hooks/useUserVaults";
 import useVault from "../hooks/useVault";
 import useMediaRatings from "../hooks/useMediaRatings";
@@ -20,6 +21,7 @@ import axios from "axios";
 import { db } from "../utils/firebase";
 import { ref, push, update, remove } from "firebase/database";
 import { syncAnilistToVault, ANILIST_USER } from "../utils/anilist";
+import { sortByScore } from "../utils/ratings";
 import useAniListUser from "../hooks/useAniListUser";
 
 const Tvshows = () => {
@@ -31,6 +33,7 @@ const Tvshows = () => {
         items: shows,
         filteredItems: filteredShows,
         loading,
+        error,
         uid,
         listName,
         watchSites,
@@ -54,7 +57,13 @@ const Tvshows = () => {
     } = useVault('tv', listId);
 
     // Cross-source ratings (TMDB / IMDb / Rotten Tomatoes) for the vault cards
-    const { ratings } = useMediaRatings(filteredShows);
+    // and score-based sorting. Resolved from all items so sorting stays stable
+    // when the streaming or search filters change.
+    const { ratings, loading: ratingsLoading } = useMediaRatings(shows);
+    const scoredShows = useMemo(
+        () => sortByScore(filteredShows, ratings, sortBy),
+        [filteredShows, ratings, sortBy]
+    );
 
     // Per-user AniList username setting
     const { username: anilistUsername, saveUsername: saveAniListUsername } = useAniListUser();
@@ -148,10 +157,10 @@ const Tvshows = () => {
 
     // Filter shows by search query
     const searchFilteredShows = searchQuery.trim()
-        ? filteredShows.filter(show =>
+        ? scoredShows.filter(show =>
             show.name.toLowerCase().includes(searchQuery.toLowerCase())
         )
-        : filteredShows;
+        : scoredShows;
 
     const getProviderLogo = (providerName) => {
         const provider = availableProviders.find(p => p.provider_name === providerName);
@@ -313,72 +322,98 @@ const Tvshows = () => {
     };
 
     return (
-        <div className="fade-in">
-            <div className="search-hero">
-                <div className="container">
-                    <h1 className={`search-title-premium ${loading ? 'opacity-0' : 'animate-fade-in'}`}>
-                        {listName || "TV Show Vault"}
-                    </h1>
-                    <p className={`text-muted fs-5 ${loading ? 'opacity-0' : 'animate-slide-up'}`}>
-                        Track your progress and discover your next binge.
-                    </p>
+        <div className="vv-page">
+            <header className="vv-page-head">
+                <div>
+                    <p className="vv-kicker vv-kicker--accent">TV show vault</p>
+                    <h1 className="vv-page-title">{listName || "TV Show Vault"}</h1>
+                    <p className="vv-page-subtitle">Track watched episodes, your ratings, and scores across TMDB, IMDb and Rotten Tomatoes.</p>
                 </div>
-            </div>
+                <span className="vv-page-count">{loading ? 'Loading…' : `${shows.length} records`}</span>
+            </header>
 
-            {!loading && (
-                <div className="container pb-5 px-5">
-                    <div className="pb-4">
-                        <MediaFilters
-                            sortBy={sortBy}
-                            onSortChange={handleSortBy}
-                            sortOptions={["Default", "To Watch", "Watched", "Episodes", "User Rating", "Release Year"]}
-                            streamingFilter={streamingFilter}
-                            selectedProviders={selectedProviders}
-                            onSelectAllStreaming={() => {
-                                if (streamingFilter.length === selectedProviders.length && selectedProviders.length > 0) setStreamingFilter([]);
-                                else setStreamingFilter(selectedProviders);
-                            }}
-                            onStreamingFilterToggle={(p) => setStreamingFilter(prev => prev.includes(p) ? prev.filter(x => x !== p) : [...prev, p])}
-                            streamingFilterButtonText={streamingFilter.length === 0 || streamingFilter.length === selectedProviders.length ? "All" : streamingFilter.length === 1 ? streamingFilter[0] : `${streamingFilter.length} Selected`}
-                            onImport={() => { setShowImportModal(true); setImportText(""); setImportStatus(""); }}
-                            onExport={exportVault}
-                            onEditProviders={() => setShowStreamingModal(true)}
-                            onEditSites={() => setShowSitesModal(true)}
-                            onRefresh={handleRefreshVault}
-                            isRefreshing={isRefreshing}
-                            refreshStatus={refreshStatus}
-                            onClear={() => setShowClearModal(true)}
-                            onDeleteVault={() => setShowDeleteVaultModal(true)}
-                            isCustomVault={!!listId}
-                            anyItems={shows.length > 0}
-                            addLabel="Add TV Show"
-                            addLink="./searchtv"
-                            onGetRecommendations={() => navigate(`/vaultrecommendations?type=tv${listId ? `&list=${listId}` : ''}`)}
-                            recommendDisabled={shows.length === 0}
-                            onAniListSyncList={handleAniListSync}
-                            isAniListSyncing={isAniListSyncing}
-                            anilistSyncStatus={anilistSyncStatus}
-                            anilistSyncResult={anilistSyncResult}
-                            listName={listName}
-                            anilistUsername={anilistUsername}
-                            anilistSaveUsername={saveAniListUsername}
-                            searchQuery={searchQuery}
-                            onSearchChange={setSearchQuery}
-                        />
+            {loading ? (
+                <LoadingLedger rows={5} note="Loading TV show vault records…" />
+            ) : (
+                <>
+                    {error && (
+                        <div className="vv-error-banner" role="alert">
+                            {error}{' '}
+                            <button className="vv-btn--link" onClick={() => refreshData(true)}>Retry</button>
+                        </div>
+                    )}
 
-                        {shows.length === 0 && (
-                            <div className="mn-empty-state text-center animate-fade-in mt-4">
-                                <div className="display-1 mb-4">📺</div>
-                                <h2 className="fw-bold h1 mb-3">Your Vault is Empty</h2>
-                                <p className="text-muted fs-5 mb-4 mx-auto" style={{ maxWidth: '600px' }}>
-                                    Start building your collection by searching for TV shows you want to watch or have already finished.
-                                </p>
-                                <a href="/searchtv" className="btn btn-premium btn-premium-primary px-5 py-3 shadow-sm rounded-pill fw-bold">
-                                    Explore TV Shows
-                                </a>
+                    <MediaFilters
+                        sortBy={sortBy}
+                        onSortChange={handleSortBy}
+                        sortOptions={["Default", "To Watch", "Watched", "Episodes", "User Rating", "Release Year", "TMDB Score", "IMDb Score", "Rotten Tomatoes", "Avg of All 3"]}
+                        ratingsLoading={ratingsLoading}
+                        streamingFilter={streamingFilter}
+                        selectedProviders={selectedProviders}
+                        onSelectAllStreaming={() => {
+                            if (streamingFilter.length === selectedProviders.length && selectedProviders.length > 0) setStreamingFilter([]);
+                            else setStreamingFilter(selectedProviders);
+                        }}
+                        onStreamingFilterToggle={(p) => setStreamingFilter(prev => prev.includes(p) ? prev.filter(x => x !== p) : [...prev, p])}
+                        streamingFilterButtonText={streamingFilter.length === 0 || streamingFilter.length === selectedProviders.length ? "All" : streamingFilter.length === 1 ? streamingFilter[0] : `${streamingFilter.length} Selected`}
+                        onImport={() => { setShowImportModal(true); setImportText(""); setImportStatus(""); }}
+                        onExport={exportVault}
+                        onEditProviders={() => setShowStreamingModal(true)}
+                        onEditSites={() => setShowSitesModal(true)}
+                        onRefresh={handleRefreshVault}
+                        isRefreshing={isRefreshing}
+                        refreshStatus={refreshStatus}
+                        onClear={() => setShowClearModal(true)}
+                        onDeleteVault={() => setShowDeleteVaultModal(true)}
+                        isCustomVault={!!listId}
+                        anyItems={shows.length > 0}
+                        addLabel="Add TV Show"
+                        addLink="./searchtv"
+                        onGetRecommendations={() => navigate(`/vaultrecommendations?type=tv${listId ? `&list=${listId}` : ''}`)}
+                        recommendDisabled={shows.length === 0}
+                        onAniListSyncList={handleAniListSync}
+                        isAniListSyncing={isAniListSyncing}
+                        anilistSyncStatus={anilistSyncStatus}
+                        anilistSyncResult={anilistSyncResult}
+                        listName={listName}
+                        anilistUsername={anilistUsername}
+                        anilistSaveUsername={saveAniListUsername}
+                        searchQuery={searchQuery}
+                        onSearchChange={setSearchQuery}
+                    />
+
+                    {!uid ? (
+                        <div className="vv-empty">
+                            <p className="vv-kicker">Sign in required</p>
+                            <h2 className="vv-empty-title">Sign in to open your vault</h2>
+                            <p className="vv-empty-copy">
+                                Vaults are stored under your Google account. Sign in from the top bar to load your saved TV shows.
+                            </p>
+                        </div>
+                    ) : shows.length === 0 ? (
+                        <div className="vv-empty">
+                            <p className="vv-kicker">No records</p>
+                            <h2 className="vv-empty-title">This vault is empty</h2>
+                            <p className="vv-empty-copy">
+                                Search TMDB for a series and save it here, or paste a plain-text list with Import Vault.
+                            </p>
+                            <a href="/searchtv" className="vv-btn vv-btn--primary">Search TV Shows</a>
+                        </div>
+                    ) : searchFilteredShows.length === 0 ? (
+                        <div className="vv-empty">
+                            <p className="vv-kicker">No matches</p>
+                            <h2 className="vv-empty-title">No titles match these filters</h2>
+                            <p className="vv-empty-copy">Clear the search box or reset the service filter to see all {shows.length} records.</p>
+                        </div>
+                    ) : (
+                        <div className="vv-ledger">
+                            <div className="vv-ledger-head" aria-hidden="true">
+                                <span>No.</span>
+                                <span>Poster</span>
+                                <span>Title</span>
+                                <span>Scores</span>
+                                <span>Actions</span>
                             </div>
-                        )}
-                        <div className="list-group list-group-light">
                             {searchFilteredShows.map((show, index) => (
                                 <MediaCard
                                     key={show.id}
@@ -397,7 +432,7 @@ const Tvshows = () => {
                                 />
                             ))}
                         </div>
-                    </div>
+                    )}
 
                     <ExportModal show={showExportModal} onHide={() => setShowExportModal(false)} exportText={exportText} listName={listName} />
                     <ImportModal show={showImportModal} onHide={() => setShowImportModal(false)} importText={importText} setImportText={setImportText} onImport={handleImportVault} isImporting={isImporting} importStatus={importStatus} listName={listName} type="tv" />
@@ -409,21 +444,11 @@ const Tvshows = () => {
                     <RemoveMediaModal show={showDeleteModal} onHide={() => setShowDeleteModal(false)} onConfirm={handleConfirmDelete} itemName={showToDelete?.name} type="tv" />
                     <MoveToVaultModal show={showMoveModal} onHide={() => setShowMoveModal(false)} onConfirm={handleConfirmMove} itemName={itemToMove?.name} type="tv" destinations={moveDestinations} moving={isMoving} />
 
-                    {moveMessage && (
-                        <div className="position-fixed bottom-0 start-50 translate-middle-x mb-4 px-4 py-2 rounded-pill shadow-lg fw-semibold"
-                            style={{ backgroundColor: 'var(--secondary)', color: '#fff', zIndex: 1080, fontSize: '0.9rem' }}>
-                            {moveMessage}
-                        </div>
-                    )}
-
-                    {/* Floating Add Button */}
-                    <a href="./searchtv" className="floating-add-btn" data-tooltip="Add TV Show">
-                        +
-                    </a>
-
+                    {moveMessage && <div className="vv-toast" role="status">{moveMessage}</div>}
+                    <a href="./searchtv" className="vv-floating-add" aria-label="Add TV Show" title="Add TV Show">+</a>
                     <ScrollControls />
                     <Footer />
-                </div>
+                </>
             )}
         </div>
     );

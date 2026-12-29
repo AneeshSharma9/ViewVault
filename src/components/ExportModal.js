@@ -12,52 +12,39 @@ const ExportModal = ({ show, onHide, exportText, listName }) => {
     };
 
     return (
-        <div className="modal fade show d-block" style={{ backgroundColor: "rgba(0,0,0,0.6)", zIndex: 1060 }} onClick={onHide}>
-            <div className="modal-dialog modal-dialog-centered" style={{ maxWidth: '600px' }} onClick={(e) => e.stopPropagation()}>
-                <div className="modal-content border-0 shadow-lg" style={{ borderRadius: '1.5rem', overflow: 'hidden' }}>
-                    <div className="modal-header border-0 pb-0 pt-4 px-4">
-                        <h5 className="modal-title fw-bold mb-0" style={{ fontSize: '1.5rem' }}>Export {listName || 'Vault'}</h5>
-                        <button type="button" className="btn-close" onClick={onHide} aria-label="Close"></button>
+        <div className="modal fade show d-block vv-modal-backdrop" onClick={onHide}>
+            <div className="modal-dialog modal-dialog-centered vv-modal vv-modal--wide" onClick={(e) => e.stopPropagation()}>
+                <div className="modal-content">
+                    <div className="vv-modal-head">
+                        <h5 className="vv-modal-title">Export {listName || 'Vault'}</h5>
+                        <button type="button" className="btn-close" aria-label="Close" onClick={onHide} />
                     </div>
-                    <div className="modal-body py-4 px-4">
-                        <p className="mb-3" style={{ fontSize: '0.9rem', color: 'var(--text)', opacity: 0.7 }}>
+                    <div className="vv-modal-body">
+                        <p className="vv-modal-copy">
                             You can copy this text to backup your vault or import it into another account.
                         </p>
+                        <label htmlFor="export-vault-text" className="vv-field-label">Vault backup data</label>
                         <textarea
-                            className="form-control border-0 p-3"
+                            id="export-vault-text"
+                            className="vv-input vv-mono w-100"
                             rows="10"
                             readOnly
                             value={exportText}
-                            style={{ 
-                                borderRadius: '1rem', 
-                                fontFamily: 'monospace', 
-                                fontSize: '0.9rem',
-                                backgroundColor: 'var(--background)',
-                                color: 'var(--text)'
-                            }}
                         />
                         <button
-                            className={`btn w-100 mt-3 py-2 fw-bold rounded-pill`}
+                            type="button"
+                            className={`vv-btn w-100 mt-3 ${copied ? 'vv-btn--primary' : 'vv-btn--quiet'}`}
                             onClick={handleCopy}
-                            style={{ 
-                                backgroundColor: copied ? '#28a745' : 'var(--secondary)', 
-                                borderColor: copied ? '#28a745' : 'var(--secondary)',
-                                color: 'white',
-                                transition: 'all 0.3s ease' 
-                            }}
+                            aria-live="polite"
                         >
-                            {copied ? '✓ Copied to Clipboard!' : 'Copy to Clipboard'}
+                            {copied ? 'Copied to Clipboard' : 'Copy to Clipboard'}
                         </button>
                     </div>
-                    <div className="modal-footer border-0 pt-0 pb-4 px-4">
-                        <button 
-                            className="btn rounded-pill px-4 fw-medium" 
+                    <div className="vv-modal-foot">
+                        <button
+                            type="button"
+                            className="vv-btn vv-btn--quiet"
                             onClick={onHide}
-                            style={{ 
-                                backgroundColor: 'var(--background)', 
-                                border: '1px solid rgba(var(--text-rgb), 0.2)',
-                                color: 'var(--text)'
-                            }}
                         >
                             Close
                         </button>

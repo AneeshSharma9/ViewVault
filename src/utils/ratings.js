@@ -57,16 +57,18 @@ export const fetchTmdbImdbId = async (tmdbId) => {
 };
 
 // Normalize a 0-10 score (TMDB / IMDb style) or a 0-100 score (Rotten Tomatoes
-// style) into a display percentage plus matching text/badge color classes.
+// style) into a display percentage plus a shared score tone class.
 export const toScorePercent = (value, isPercent = false) => {
     const n = toFloat(value);
     if (n === null) return null;
     const percent = isPercent ? n : n * 10;
     const rounded = Math.round(percent);
+    const tone = rounded >= 70 ? 'high' : rounded >= 50 ? 'mid' : 'low';
     return {
         percent,
-        textClass: rounded >= 70 ? 'text-success' : rounded >= 50 ? 'text-warning' : 'text-danger',
-        badgeClass: rounded >= 70 ? 'bg-success' : rounded >= 50 ? 'bg-warning text-dark' : 'bg-danger',
+        tone,
+        textClass: `vv-score--${tone}`,
+        badgeClass: `vv-score--${tone}`,
     };
 };
 
@@ -87,4 +89,45 @@ export const consensusScore10 = (info) => {
 export const consensusPercent = (info) => {
     const score = consensusScore10(info);
     return score == null ? null : Math.round(score * 10);
+};
+
+// Vault sort options that rank by normalized 0-10 cross-source scores.
+export const SCORE_SORT_OPTIONS = ['TMDB Score', 'IMDb Score', 'Rotten Tomatoes', 'Avg of All 3'];
+
+// Returns a 0-10 score for one of the score sort options, or null when the
+// selected source has no rating for this item (missing scores sort last).
+export const scoreSortValue = (item, ratings, source) => {
+    const info = ratings?.[item.movieid ?? item.tvshowid ?? item.id] || null;
+    switch (source) {
+        case 'TMDB Score':
+            return toFloat(info?.tmdb ?? item.vote_average);
+        case 'IMDb Score':
+            return toFloat(info?.imdb);
+        case 'Rotten Tomatoes': {
+            const rt = toFloat(info?.rottentomatoes);
+            return rt == null ? null : rt / 10;
+        }
+        case 'Avg of All 3':
+            return consensusScore10({
+                tmdb: info?.tmdb ?? item.vote_average,
+                imdb: info?.imdb,
+                rottentomatoes: info?.rottentomatoes
+            });
+        default:
+            return null;
+    }
+};
+
+// Sort vault items by one of the cross-source score options, highest first.
+// Items without a score for the selected source are placed last.
+export const sortByScore = (items, ratings, source) => {
+    if (!SCORE_SORT_OPTIONS.includes(source)) return items;
+    return [...items].sort((a, b) => {
+        const scoreA = scoreSortValue(a, ratings, source);
+        const scoreB = scoreSortValue(b, ratings, source);
+        if (scoreA == null && scoreB == null) return (a.name || '').localeCompare(b.name || '');
+        if (scoreA == null) return 1;
+        if (scoreB == null) return -1;
+        return (scoreB - scoreA) || (a.name || '').localeCompare(b.name || '');
+    });
 };
