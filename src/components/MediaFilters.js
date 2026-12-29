@@ -149,6 +149,13 @@ const MediaFilters = ({
                 )}
             </div>
 
+            <p className="vv-score-legend" aria-label="Score color key">
+                <span>Score color:</span>
+                <span className="vv-score vv-score--high"><strong>70%+</strong> high</span>
+                <span className="vv-score vv-score--mid"><strong>50–69%</strong> mid</span>
+                <span className="vv-score vv-score--low"><strong>&lt;50%</strong> low</span>
+            </p>
+
             {SCORE_SORT_OPTIONS.includes(sortBy) && (
                 <p className="vv-status-line" role="status" aria-live="polite">
                     {ratingsLoading

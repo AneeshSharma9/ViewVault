@@ -8,8 +8,8 @@ import { ref, push } from "firebase/database";
 
 const Navbar = () => {
     const { isDarkMode, toggleTheme } = useTheme();
-    const [uid, setUid] = useState(null);
-    const [authLoading, setAuthLoading] = useState(true);
+    const [uid, setUid] = useState(auth.currentUser?.uid ?? null);
+    const [authLoading, setAuthLoading] = useState(!auth.currentUser);
     const [mobileOpen, setMobileOpen] = useState(false);
     const [openDropdown, setOpenDropdown] = useState(null);
     const desktopNavRef = useRef(null);
@@ -159,7 +159,7 @@ const Navbar = () => {
 
     const renderAuthButton = () => {
         if (authLoading) {
-            return <span className="vv-nav-text-btn vv-nav-icon--muted" aria-hidden="true">Sign in</span>;
+            return <span className="vv-nav-auth-placeholder" role="status" aria-label="Checking sign-in status" />;
         }
         return uid ? (
             <button className="vv-nav-text-btn" onClick={handleSignOut} title="Sign out">
@@ -185,9 +185,9 @@ const Navbar = () => {
                         {mobileOpen ? '×' : '≡'}
                     </button>
 
-                    <a href="/" className="vv-nav-brand" onClick={handleNavClick}>
+                    <NavLink to="/" className="vv-nav-brand" onClick={handleNavClick}>
                         <span>ViewVault</span>
-                    </a>
+                    </NavLink>
 
                     <nav className="vv-nav-links d-none d-lg-flex" ref={desktopNavRef}>
                         <div
@@ -264,8 +264,23 @@ const Navbar = () => {
                         >
                             + New Vault
                         </button>
-                        <button className="vv-nav-text-btn" onClick={toggleTheme} title={isDarkMode ? "Switch to Light Mode" : "Switch to Dark Mode"}>
-                            {isDarkMode ? 'Light' : 'Dark'}
+                        <button
+                            type="button"
+                            className="vv-nav-icon vv-theme-toggle"
+                            onClick={toggleTheme}
+                            aria-label={isDarkMode ? 'Switch to Light Mode' : 'Switch to Dark Mode'}
+                            title={isDarkMode ? 'Switch to Light Mode' : 'Switch to Dark Mode'}
+                        >
+                            {isDarkMode ? (
+                                <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" aria-hidden="true">
+                                    <circle cx="12" cy="12" r="4" />
+                                    <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41" />
+                                </svg>
+                            ) : (
+                                <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                                    <path d="M20.5 14.2A8.5 8.5 0 0 1 9.8 3.5a8.5 8.5 0 1 0 10.7 10.7Z" />
+                                </svg>
+                            )}
                         </button>
                         {renderAuthButton()}
                     </div>

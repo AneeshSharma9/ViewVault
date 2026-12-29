@@ -182,7 +182,7 @@ const MediaCard = ({
                     </span>
                 )}
                 {item.watched && item.user_rating !== undefined && item.user_rating !== null && (
-                    <span className="vv-score vv-score--user" title="Your rating">
+                    <span className={`vv-score vv-score--user ${scoreTone(item.user_rating)}`} title="Your rating">
                         YOU <strong>{item.user_rating}/10</strong>
                     </span>
                 )}

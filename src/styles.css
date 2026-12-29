@@ -44,6 +44,11 @@
   --vv-accent: #C43B2B;
   --vv-accent-ink: #FCFBF7;
 
+  /* Muted semantic score tones: applied to numeric values only. */
+  --vv-score-high: #2F6B4F;
+  --vv-score-mid: #8A5710;
+  --vv-score-low: #A83A2B;
+
   --vv-font-display: 'Newsreader', 'Newsreader Fallback', Georgia, 'Times New Roman', serif;
   --vv-font-body: 'IBM Plex Sans', 'IBM Plex Sans Fallback', 'Helvetica Neue', sans-serif;
   --vv-font-mono: 'IBM Plex Mono', 'IBM Plex Mono Fallback', ui-monospace, Menlo, monospace;
@@ -86,6 +91,9 @@ html.dark-mode {
   --vv-rule: #34302B;
   --vv-accent: #C43B2B;
   --vv-accent-ink: #FCFBF7;
+  --vv-score-high: #7FB99A;
+  --vv-score-mid: #D7A75E;
+  --vv-score-low: #E07566;
 
   --bs-body-color: var(--vv-ink);
   --bs-body-bg: var(--vv-bg);
@@ -107,6 +115,9 @@ html.dark-mode {
     --vv-ink: #EDE9E0;
     --vv-muted: #9D978C;
     --vv-rule: #34302B;
+    --vv-score-high: #7FB99A;
+    --vv-score-mid: #D7A75E;
+    --vv-score-low: #E07566;
 
     --bs-body-color: var(--vv-ink);
     --bs-body-bg: var(--vv-bg);
@@ -236,7 +247,9 @@ html.dark-mode .btn-close {
 
 .vv-ledger-row.vv-stagger,
 .vv-card.vv-stagger {
-  animation: vv-enter 200ms ease-out both;
+  /* `backwards` preserves the delayed entrance without leaving an identity
+     transform (and its stacking context) behind after the animation ends. */
+  animation: vv-enter 200ms ease-out backwards;
   animation-delay: calc(min(var(--vv-row-index, 10), 10) * 18ms);
 }
 
@@ -649,6 +662,18 @@ html.dark-mode .btn-close {
   opacity: 0.35;
 }
 
+.vv-theme-toggle svg {
+  display: block;
+}
+
+.vv-nav-auth-placeholder {
+  display: inline-block;
+  width: 62px;
+  height: 22px;
+  background: var(--vv-surface-alt);
+  animation: vv-pulse 1.6s ease-in-out infinite;
+}
+
 .vv-nav-text-btn {
   background: transparent;
   border: 1px solid transparent;
@@ -963,21 +988,35 @@ html.dark-mode .btn-close {
 }
 
 .vv-score--high strong {
+  color: var(--vv-score-high);
   font-weight: 600;
 }
 
 .vv-score--mid strong {
-  font-weight: 500;
+  color: var(--vv-score-mid);
+  font-weight: 600;
 }
 
 .vv-score--low strong {
-  color: var(--vv-muted);
-  font-weight: 400;
+  color: var(--vv-score-low);
+  font-weight: 600;
 }
 
 .vv-score--user {
   color: var(--vv-accent);
   font-weight: 600;
+}
+
+.vv-score-legend {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.35rem 1rem;
+  margin: 0 0 0.75rem;
+  font-family: var(--vv-font-mono);
+  font-size: 0.68rem;
+  color: var(--vv-muted);
+  font-variant-numeric: tabular-nums;
 }
 
 .vv-ledger-genres {
@@ -1075,6 +1114,13 @@ html.dark-mode .btn-close {
 
 .vv-poster-menu .dropdown-menu {
   min-width: 190px;
+}
+
+.vv-ledger-row.dropdown-open,
+.vv-ledger-row:has(.dropdown-menu.show),
+.vv-ledger-row:has([aria-expanded="true"]) {
+  position: relative;
+  z-index: 1050;
 }
 
 /* ----------------------------------------------------------------------------
