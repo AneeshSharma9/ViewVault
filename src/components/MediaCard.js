@@ -85,7 +85,7 @@ const MediaCard = ({
     return (
         <li
             ref={cardRef}
-            className={`vv-ledger-row${item.watched ? ' vv-ledger-row--watched' : ''}`}
+            className={`vv-ledger-row vv-stagger${item.watched ? ' vv-ledger-row--watched' : ''}`}
         >
             <span className="vv-ledger-index">{String(index + 1).padStart(3, '0')}</span>
 

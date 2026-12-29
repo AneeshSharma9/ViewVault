@@ -30,7 +30,7 @@ const MovieCardGrid = ({ movies, genres, movieRatings, addedMovies, customVaults
                     const scoreInfo = ratings?.[movie.id];
 
                     return (
-                        <article className="vv-card" key={movie.id}>
+                        <article className="vv-card vv-stagger" key={movie.id}>
                             <div className="vv-card-poster-area">
                                 {posterUrl ? (
                                     <img src={posterUrl} className="vv-card-poster" alt={title} loading="lazy" />

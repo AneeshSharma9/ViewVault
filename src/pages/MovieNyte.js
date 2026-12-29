@@ -4,6 +4,7 @@ import axios from "axios";
 import { auth, db } from "../utils/firebase";
 import { ref, push, get, set, remove } from "firebase/database";
 import MovieCardGrid from "../components/MovieCardGrid";
+import LoadingCardGrid from "../components/LoadingCardGrid";
 import useMediaRatings from "../hooks/useMediaRatings";
 import { consensusScore10 } from "../utils/ratings";
 
@@ -762,7 +763,7 @@ const MovieNyte = () => {
 
     return (
         <div className="vv-page">
-            <header className="vv-page-head">
+            <header className="vv-page-head vv-enter">
                 <div>
                     <p className="vv-kicker vv-kicker--accent">Group picks</p>
                     <h1 className="vv-page-title">MovieNyte</h1>
@@ -776,10 +777,10 @@ const MovieNyte = () => {
             </header>
 
             {loadingProfiles ? (
-                <div className="vv-skeleton" role="status" aria-live="polite">
-                    <div className="vv-loading-note">Loading viewer profiles…</div>
+                <div className="vv-skeleton vv-enter" role="status" aria-live="polite" aria-label="Loading viewer profiles…">
+                    <span className="vv-visually-hidden">Loading viewer profiles…</span>
                     {[0, 1, 2].map(i => (
-                        <div className="vv-skeleton-row" key={i}>
+                        <div className="vv-skeleton-row vv-stagger" key={i}>
                             <div className="vv-skeleton-lines">
                                 <div className="vv-skeleton-line vv-skeleton-line--title" />
                                 <div className="vv-skeleton-line vv-skeleton-line--short" />
@@ -804,7 +805,7 @@ const MovieNyte = () => {
                             <button type="button" className="vv-btn vv-btn--primary" onClick={addPerson}>Add a viewer</button>
                         </div>
                     ) : (
-                        <div className="vv-profiles">
+                        <div className="vv-profiles vv-enter">
                             {people.map((person, index) => (
                                 <section
                                     key={person.id || index}
@@ -874,7 +875,7 @@ const MovieNyte = () => {
                         </div>
                     )}
 
-                    <div className="vv-nyte-bar">
+                    <div className="vv-nyte-bar vv-enter vv-enter--delay">
                         <button type="button" className="vv-btn" onClick={addPerson}>Add a viewer</button>
                         <button
                             type="button"
@@ -923,18 +924,7 @@ const MovieNyte = () => {
                     )}
 
                     {isSearching && (
-                        <div className="vv-skeleton" role="status" aria-live="polite">
-                            <div className="vv-loading-note">{searchMessage || 'Searching TMDB for matching films…'}</div>
-                            {[0, 1, 2, 3].map(i => (
-                                <div className="vv-skeleton-row" key={i}>
-                                    <div className="vv-skeleton-poster" />
-                                    <div className="vv-skeleton-lines">
-                                        <div className="vv-skeleton-line vv-skeleton-line--title" />
-                                        <div className="vv-skeleton-line vv-skeleton-line--short" />
-                                    </div>
-                                </div>
-                            ))}
-                        </div>
+                        <LoadingCardGrid note={searchMessage || 'Searching TMDB for matching films…'} cards={4} />
                     )}
 
                     {!isSearching && hasTypedSearch && !searchError && filteredMovies.length === 0 && (
@@ -950,7 +940,7 @@ const MovieNyte = () => {
                     )}
 
                     {!isSearching && filteredMovies.length > 0 && (
-                        <section id="mn-results">
+                        <section id="mn-results" className="vv-enter">
                             <p className="vv-kicker">TMDB results</p>
                             <h2 className="vv-subhead">Recommended for the group</h2>
                             <p className="vv-status-line">

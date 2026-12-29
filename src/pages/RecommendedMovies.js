@@ -5,6 +5,7 @@ import { ref, push, get } from "firebase/database";
 import Footer from "./Footer";
 import axios from "axios";
 import MovieCardGrid from "../components/MovieCardGrid";
+import LoadingCardGrid from "../components/LoadingCardGrid";
 import useMediaRatings from "../hooks/useMediaRatings";
 
 
@@ -260,7 +261,7 @@ const RecommendedMovies = () => {
 
     return (
         <div className="vv-page">
-            <header className="vv-page-head">
+            <header className="vv-page-head vv-enter">
                 <div>
                     <p className="vv-kicker vv-kicker--accent">Recommendations</p>
                     <h1 className="vv-page-title">More Like {location.state?.name || location.state?.title}</h1>
@@ -270,21 +271,7 @@ const RecommendedMovies = () => {
             </header>
 
             {isLoading ? (
-                <>
-                    <p className="vv-loading-note">Loading TMDB recommendations…</p>
-                    <div className="vv-skeleton">
-                        {[0, 1, 2, 3].map(i => (
-                            <div className="vv-skeleton-row" key={i}>
-                                <div className="vv-skeleton-poster" />
-                                <div className="vv-skeleton-lines">
-                                    <div className="vv-skeleton-line vv-skeleton-line--title" />
-                                    <div className="vv-skeleton-line" />
-                                    <div className="vv-skeleton-line vv-skeleton-line--short" />
-                                </div>
-                            </div>
-                        ))}
-                    </div>
-                </>
+                <LoadingCardGrid note="Loading TMDB recommendations…" cards={4} />
             ) : (
                 <>
                     {error && (

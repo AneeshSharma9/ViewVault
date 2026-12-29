@@ -5,7 +5,7 @@ import { ref, push, get } from "firebase/database";
 import { useLocation } from "react-router-dom";
 import Footer from "./Footer";
 import MovieCardGrid from "../components/MovieCardGrid";
-import LoadingLedger from "../components/LoadingLedger";
+import LoadingCardGrid from "../components/LoadingCardGrid";
 import useMediaRatings from "../hooks/useMediaRatings";
 
 
@@ -297,7 +297,7 @@ const SearchTV = () => {
 
     return (
         <div className="vv-page">
-            <header className="vv-page-head">
+            <header className="vv-page-head vv-enter">
                 <div>
                     <p className="vv-kicker vv-kicker--accent">Search TMDB</p>
                     <h1 className="vv-page-title">Search TV Shows</h1>
@@ -350,7 +350,7 @@ const SearchTV = () => {
                 </div>
             )}
 
-            {isLoading && <LoadingLedger note="Searching TMDB for TV shows…" rows={4} />}
+            {isLoading && <LoadingCardGrid note="Searching TMDB for TV shows…" cards={4} />}
 
             {!isLoading && !hasSearched && (
                 <div className="vv-empty">

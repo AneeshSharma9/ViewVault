@@ -329,7 +329,7 @@ const Movies = () => {
 
     return (
         <div className="vv-page">
-            <header className="vv-page-head">
+            <header className="vv-page-head vv-enter">
                 <div>
                     <p className="vv-kicker vv-kicker--accent">Movie vault</p>
                     <h1 className="vv-page-title">{listName || "Movie Vault"}</h1>
@@ -337,6 +337,45 @@ const Movies = () => {
                 </div>
                 <span className="vv-page-count">{loading ? 'Loading…' : `${movies.length} records`}</span>
             </header>
+
+            <MediaFilters
+                sortBy={sortBy}
+                onSortChange={handleSortBy}
+                sortOptions={["Default", "To Watch", "Watched", "Runtime", "User Rating", "Release Year", "TMDB Score", "IMDb Score", "Rotten Tomatoes", "Avg of All 3"]}
+                ratingsLoading={ratingsLoading}
+                streamingFilter={streamingFilter}
+                selectedProviders={selectedProviders}
+                onSelectAllStreaming={() => {
+                    if (streamingFilter.length === selectedProviders.length && selectedProviders.length > 0) setStreamingFilter([]);
+                    else setStreamingFilter(selectedProviders);
+                }}
+                onStreamingFilterToggle={(p) => setStreamingFilter(prev => prev.includes(p) ? prev.filter(x => x !== p) : [...prev, p])}
+                streamingFilterButtonText={streamingFilter.length === 0 || streamingFilter.length === selectedProviders.length ? "All" : streamingFilter.length === 1 ? streamingFilter[0] : `${streamingFilter.length} Selected`}
+                onImport={() => { setShowImportModal(true); setImportText(""); setImportStatus(""); }}
+                onExport={exportVault}
+                onEditProviders={() => setShowStreamingModal(true)}
+                onEditSites={() => setShowSitesModal(true)}
+                onRefresh={handleRefreshVault}
+                isRefreshing={isRefreshing}
+                refreshStatus={refreshStatus}
+                onClear={() => setShowClearModal(true)}
+                onDeleteVault={() => setShowDeleteVaultModal(true)}
+                isCustomVault={!!listId}
+                anyItems={movies.length > 0}
+                addLabel="Add Movie"
+                addLink="./searchmovie"
+                onGetRecommendations={() => navigate(`/vaultrecommendations?type=movie${listId ? `&list=${listId}` : ''}`)}
+                recommendDisabled={movies.length === 0}
+                onAniListSyncList={handleAniListSync}
+                isAniListSyncing={isAniListSyncing}
+                anilistSyncStatus={anilistSyncStatus}
+                anilistSyncResult={anilistSyncResult}
+                listName={listName}
+                anilistUsername={anilistUsername}
+                anilistSaveUsername={saveAniListUsername}
+                searchQuery={searchQuery}
+                onSearchChange={setSearchQuery}
+            />
 
             {loading ? (
                 <LoadingLedger note="Loading movie vault records…" />
@@ -348,45 +387,6 @@ const Movies = () => {
                             <button className="vv-btn--link" onClick={() => refreshData(true)}>Retry</button>
                         </div>
                     )}
-
-                    <MediaFilters
-                        sortBy={sortBy}
-                        onSortChange={handleSortBy}
-                        sortOptions={["Default", "To Watch", "Watched", "Runtime", "User Rating", "Release Year", "TMDB Score", "IMDb Score", "Rotten Tomatoes", "Avg of All 3"]}
-                        ratingsLoading={ratingsLoading}
-                        streamingFilter={streamingFilter}
-                        selectedProviders={selectedProviders}
-                        onSelectAllStreaming={() => {
-                            if (streamingFilter.length === selectedProviders.length && selectedProviders.length > 0) setStreamingFilter([]);
-                            else setStreamingFilter(selectedProviders);
-                        }}
-                        onStreamingFilterToggle={(p) => setStreamingFilter(prev => prev.includes(p) ? prev.filter(x => x !== p) : [...prev, p])}
-                        streamingFilterButtonText={streamingFilter.length === 0 || streamingFilter.length === selectedProviders.length ? "All" : streamingFilter.length === 1 ? streamingFilter[0] : `${streamingFilter.length} Selected`}
-                        onImport={() => { setShowImportModal(true); setImportText(""); setImportStatus(""); }}
-                        onExport={exportVault}
-                        onEditProviders={() => setShowStreamingModal(true)}
-                        onEditSites={() => setShowSitesModal(true)}
-                        onRefresh={handleRefreshVault}
-                        isRefreshing={isRefreshing}
-                        refreshStatus={refreshStatus}
-                        onClear={() => setShowClearModal(true)}
-                        onDeleteVault={() => setShowDeleteVaultModal(true)}
-                        isCustomVault={!!listId}
-                        anyItems={movies.length > 0}
-                        addLabel="Add Movie"
-                        addLink="./searchmovie"
-                        onGetRecommendations={() => navigate(`/vaultrecommendations?type=movie${listId ? `&list=${listId}` : ''}`)}
-                        recommendDisabled={movies.length === 0}
-                        onAniListSyncList={handleAniListSync}
-                        isAniListSyncing={isAniListSyncing}
-                        anilistSyncStatus={anilistSyncStatus}
-                        anilistSyncResult={anilistSyncResult}
-                        listName={listName}
-                        anilistUsername={anilistUsername}
-                        anilistSaveUsername={saveAniListUsername}
-                        searchQuery={searchQuery}
-                        onSearchChange={setSearchQuery}
-                    />
 
                     {!uid ? (
                         <div className="vv-empty">
@@ -412,7 +412,7 @@ const Movies = () => {
                             <p className="vv-empty-copy">Clear the search box or reset the service filter to see all {movies.length} records.</p>
                         </div>
                     ) : (
-                        <div className="vv-ledger">
+                        <div className="vv-ledger vv-enter">
                             <div className="vv-ledger-head" aria-hidden="true">
                                 <span>No.</span>
                                 <span>Poster</span>

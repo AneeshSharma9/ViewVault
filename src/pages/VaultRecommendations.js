@@ -5,6 +5,7 @@ import { auth, db } from "../utils/firebase";
 import { ref, push, get } from "firebase/database";
 import Footer from "./Footer";
 import MovieCardGrid from "../components/MovieCardGrid";
+import LoadingCardGrid from "../components/LoadingCardGrid";
 import useVault from "../hooks/useVault";
 import useMediaRatings from "../hooks/useMediaRatings";
 import { ageCapForVault, buildSeed, similarityScore } from "../utils/seedRecommend";
@@ -422,7 +423,7 @@ const VaultRecommendations = () => {
 
     return (
         <div className="vv-page">
-            <header className="vv-page-head">
+            <header className="vv-page-head vv-enter">
                 <div>
                     <p className="vv-kicker vv-kicker--accent">Recommendations</p>
                     <h1 className="vv-page-title">Similar to Your Vault</h1>
@@ -467,21 +468,7 @@ const VaultRecommendations = () => {
             )}
 
             {loading && items.length === 0 ? (
-                <>
-                    <p className="vv-loading-note">Loading your vault…</p>
-                    <div className="vv-skeleton">
-                        {[0, 1, 2, 3].map(i => (
-                            <div className="vv-skeleton-row" key={i}>
-                                <div className="vv-skeleton-poster" />
-                                <div className="vv-skeleton-lines">
-                                    <div className="vv-skeleton-line vv-skeleton-line--title" />
-                                    <div className="vv-skeleton-line" />
-                                    <div className="vv-skeleton-line vv-skeleton-line--short" />
-                                </div>
-                            </div>
-                        ))}
-                    </div>
-                </>
+                <LoadingCardGrid note="Loading your vault…" cards={4} />
             ) : !loading && items.length === 0 ? (
                 <div className="vv-empty">
                     <p className="vv-kicker">Empty vault</p>

@@ -66,7 +66,7 @@ function App() {
             </div>
 
             <section className="vv-landing-grid" aria-label="ViewVault overview">
-                <div className="vv-landing-copy">
+                <div className="vv-landing-copy vv-enter">
                     <p className="vv-kicker vv-kicker--accent">Personal watch ledger</p>
                     <h1 className="vv-display">A ledger for<br />what you watch.</h1>
                     <p className="vv-copy">
@@ -83,7 +83,7 @@ function App() {
                     </p>
                 </div>
 
-                <div className="vv-landing-preview" aria-label="Example vault ledger">
+                <div className="vv-landing-preview vv-enter vv-enter--delay" aria-label="Example vault ledger">
                     <div className="vv-landing-preview-head">
                         <h2 className="vv-landing-preview-title">To Watch</h2>
                         <span className="vv-kicker vv-kicker--flush">04 records</span>
