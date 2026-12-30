@@ -1981,6 +1981,10 @@ html.dark-mode .btn-close {
     padding: 0.6rem 1rem;
   }
 
+  .vv-nav-inner {
+    padding: 0 1rem;
+  }
+
   .vv-page,
   .vv-landing {
     padding-left: 1rem;
