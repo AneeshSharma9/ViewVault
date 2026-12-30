@@ -1,6 +1,18 @@
 import React, { useState } from 'react';
 
-const ExportModal = ({ show, onHide, exportText, listName }) => {
+const downloadCsv = (filename, csv) => {
+    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = filename;
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    URL.revokeObjectURL(url);
+};
+
+const ExportModal = ({ show, onHide, exportText, listName, letterboxdWatchedCsv, letterboxdWatchlistCsv }) => {
     const [copied, setCopied] = useState(false);
 
     if (!show) return null;
@@ -10,6 +22,9 @@ const ExportModal = ({ show, onHide, exportText, listName }) => {
         setCopied(true);
         setTimeout(() => setCopied(false), 2000);
     };
+
+    const hasLetterboxd = !!(letterboxdWatchedCsv || letterboxdWatchlistCsv);
+    const fileBase = (listName || 'vault').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'vault';
 
     return (
         <div className="modal fade show d-block vv-modal-backdrop" onClick={onHide}>
@@ -39,6 +54,36 @@ const ExportModal = ({ show, onHide, exportText, listName }) => {
                         >
                             {copied ? 'Copied to Clipboard' : 'Copy to Clipboard'}
                         </button>
+
+                        {hasLetterboxd && (
+                            <div className="mt-4 pt-3" style={{ borderTop: '1px solid rgba(255,255,255,0.08)' }}>
+                                <div className="vv-field-label">Letterboxd import (CSV)</div>
+                                <p className="vv-code-note mb-3">
+                                    Download a CSV in Letterboxd&apos;s import format. Import watched titles at{' '}
+                                    <code>letterboxd.com/import</code> and unwatched titles from your Letterboxd watchlist import.
+                                </p>
+                                <div className="d-flex gap-2 flex-wrap">
+                                    {letterboxdWatchedCsv && (
+                                        <button
+                                            type="button"
+                                            className="vv-btn vv-btn--quiet"
+                                            onClick={() => downloadCsv(`${fileBase}-letterboxd-watched.csv`, letterboxdWatchedCsv)}
+                                        >
+                                            Download Watched CSV
+                                        </button>
+                                    )}
+                                    {letterboxdWatchlistCsv && (
+                                        <button
+                                            type="button"
+                                            className="vv-btn vv-btn--quiet"
+                                            onClick={() => downloadCsv(`${fileBase}-letterboxd-watchlist.csv`, letterboxdWatchlistCsv)}
+                                        >
+                                            Download Watchlist CSV
+                                        </button>
+                                    )}
+                                </div>
+                            </div>
+                        )}
                     </div>
                     <div className="vv-modal-foot">
                         <button

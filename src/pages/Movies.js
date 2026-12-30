@@ -263,11 +263,48 @@ const Movies = () => {
         setIsAniListSyncing(false);
     };
 
+    const escapeCsv = (value) => {
+        const str = value == null ? "" : String(value);
+        if (/[",\n]/.test(str)) return `"${str.replace(/"/g, '""')}"`;
+        return str;
+    };
+
+    const buildLetterboxdCsv = (items) => {
+        // Letterboxd import format: https://letterboxd.com/about/importing-data/
+        // Rating10 expects integers 1-10; our ratings can be decimals, so round to nearest int.
+        const header = ["Title", "Year", "imdbID", "tmdbID", "Rating10"];
+        const rows = items.map((m) => {
+            let rating = "";
+            if (m.user_rating != null && m.user_rating !== "") {
+                const n = Math.round(Number(m.user_rating));
+                if (Number.isFinite(n) && n >= 1 && n <= 10) rating = String(n);
+            }
+            return [
+                escapeCsv(m.name || ""),
+                escapeCsv(m.releaseyear || ""),
+                escapeCsv(m.imdbid || ""),
+                escapeCsv(m.movieid || ""),
+                escapeCsv(rating)
+            ].join(",");
+        });
+        return [header.join(","), ...rows].join("\n");
+    };
+
     const exportVault = () => {
         const content = movies.map(m => `${m.name}${m.releaseyear ? ` (${m.releaseyear})` : ""} ${m.watched ? "[x]" : "[]"}${m.user_rating ? ` {${m.user_rating}}` : ""}`).join("\n");
         setExportText(content);
         setShowExportModal(true);
     };
+
+    const letterboxdWatchedCsv = useMemo(() => {
+        const watched = movies.filter((m) => m.watched);
+        return watched.length > 0 ? buildLetterboxdCsv(watched) : "";
+    }, [movies]);
+
+    const letterboxdWatchlistCsv = useMemo(() => {
+        const unwatched = movies.filter((m) => !m.watched);
+        return unwatched.length > 0 ? buildLetterboxdCsv(unwatched) : "";
+    }, [movies]);
 
     const handleImportVault = async () => {
         if (!importText.trim()) return;
@@ -441,7 +478,14 @@ const Movies = () => {
                         </div>
                     )}
 
-                    <ExportModal show={showExportModal} onHide={() => setShowExportModal(false)} exportText={exportText} listName={listName} />
+                    <ExportModal
+                        show={showExportModal}
+                        onHide={() => setShowExportModal(false)}
+                        exportText={exportText}
+                        listName={listName}
+                        letterboxdWatchedCsv={letterboxdWatchedCsv}
+                        letterboxdWatchlistCsv={letterboxdWatchlistCsv}
+                    />
                     <ImportModal show={showImportModal} onHide={() => setShowImportModal(false)} importText={importText} setImportText={setImportText} onImport={handleImportVault} isImporting={isImporting} importStatus={importStatus} listName={listName} type="movies" />
                     <RatingModal show={showRatingModal} onHide={() => setShowRatingModal(false)} onSave={handleSaveRating} itemName={movieToRate?.name} type="movie" />
                     <ClearVaultModal show={showClearModal} onHide={() => setShowClearModal(false)} onConfirm={handleClear} listName={listName} />
