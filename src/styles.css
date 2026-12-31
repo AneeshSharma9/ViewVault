@@ -2198,12 +2198,12 @@ html.dark-mode .btn-close {
 /* Clear the floating bottom nav where it is shown (below lg). */
 @media (max-width: 991.98px) {
   .vv-floating-add {
-    bottom: calc(6rem + env(safe-area-inset-bottom) / 2);
+    bottom: calc(5rem + env(safe-area-inset-bottom) / 2);
     z-index: 1045;
   }
 
   .vv-scroll-controls {
-    bottom: calc(10rem + env(safe-area-inset-bottom) / 2);
+    bottom: calc(9rem + env(safe-area-inset-bottom) / 2);
     z-index: 1045;
   }
 }

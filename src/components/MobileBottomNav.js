@@ -35,7 +35,7 @@ const MobileBottomNav = () => {
             <nav
                 className="vv-mobile-bottom-nav d-lg-none"
                 aria-label="Primary mobile"
-                style={{ paddingBottom: "calc(0.75rem + env(safe-area-inset-bottom) / 2)" }}
+                style={{ paddingBottom: "calc(env(safe-area-inset-bottom) / 2)" }}
             >
                 <div className="vv-mobile-bottom-pill">
                 <NavLink to="/" end className={({ isActive }) => itemClass(isActive)} aria-label="Home">
