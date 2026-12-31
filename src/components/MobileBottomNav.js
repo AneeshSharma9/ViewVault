@@ -32,7 +32,12 @@ const MobileBottomNav = () => {
 
     return (
         <>
-            <nav className="vv-mobile-bottom-nav d-lg-none" aria-label="Primary mobile">
+            <nav
+                className="vv-mobile-bottom-nav d-lg-none"
+                aria-label="Primary mobile"
+                style={{ paddingBottom: "calc(0.75rem + env(safe-area-inset-bottom) / 2)" }}
+            >
+                <div className="vv-mobile-bottom-pill">
                 <NavLink to="/" end className={({ isActive }) => itemClass(isActive)} aria-label="Home">
                     <span className="vv-mobile-tab-icon" aria-hidden="true">
                         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
@@ -90,6 +95,7 @@ const MobileBottomNav = () => {
                     </span>
                     <span className="vv-mobile-tab-label">Vaults</span>
                 </NavLink>
+                </div>
             </nav>
 
             {searchPickerOpen && (
