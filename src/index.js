@@ -19,6 +19,7 @@ import RecommendedShows from './pages/RecommendedShows';
 import SearchTV from './pages/SearchTV';
 import MovieNyte from './pages/MovieNyte';
 import VaultRecommendations from './pages/VaultRecommendations';
+import Vaults from './pages/Vaults';
 import Layout from './components/Layout';
 import { Outlet } from 'react-router-dom';
 
@@ -43,6 +44,7 @@ export default function All() {
             <Route path="recommendedmovies" element={<RecommendedMovies />} />
             <Route path="movienyte" element={<MovieNyte />} />
             <Route path="vaultrecommendations" element={<VaultRecommendations />} />
+            <Route path="vaults" element={<Vaults />} />
           </Route>
         </Routes>
       </BrowserRouter>

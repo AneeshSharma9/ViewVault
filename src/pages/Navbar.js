@@ -10,7 +10,6 @@ const Navbar = () => {
     const { isDarkMode, toggleTheme } = useTheme();
     const [uid, setUid] = useState(auth.currentUser?.uid ?? null);
     const [authLoading, setAuthLoading] = useState(!auth.currentUser);
-    const [mobileOpen, setMobileOpen] = useState(false);
     const [openDropdown, setOpenDropdown] = useState(null);
     const desktopNavRef = useRef(null);
     const dropdownTimerRef = useRef(null);
@@ -39,7 +38,6 @@ const Navbar = () => {
 
     const handleSignOut = () => {
         signOut(auth).catch((error) => console.error('Error signing out:', error.message));
-        setMobileOpen(false);
     };
 
     const handleCreateVault = async () => {
@@ -59,8 +57,6 @@ const Navbar = () => {
             setCreateError(`Could not create vault: ${error.message}`);
         }
     };
-
-    const handleNavClick = () => setMobileOpen(false);
 
     const clearDropdownTimer = () => {
         if (dropdownTimerRef.current) {
@@ -128,16 +124,7 @@ const Navbar = () => {
         return `vv-nav-link dropdown-toggle${onSearchPage ? ' active' : ''}`;
     };
 
-    const vaultsToggleClass = () => {
-        const onVaultPage = location.pathname === '/movies' || location.pathname === '/tvshows';
-        return `vv-nav-link dropdown-toggle${onVaultPage ? ' active' : ''}`;
-    };
 
-    const defaultVaultLinkClass = (targetType) => ({ isActive }) => {
-        const listId = new URLSearchParams(location.search).get('list');
-        const isActiveTarget = isActive && !listId && location.pathname === `/${targetType}`;
-        return `vv-nav-link${isActiveTarget ? ' active' : ''}`;
-    };
 
     const defaultVaultDropdownClass = (targetType) => ({ isActive }) => {
         const listId = new URLSearchParams(location.search).get('list');
@@ -145,17 +132,19 @@ const Navbar = () => {
         return `dropdown-item${isActiveTarget ? ' active' : ''}`;
     };
 
-    const customVaultLinkClass = (vault) => ({ isActive }) => {
-        const listId = new URLSearchParams(location.search).get('list');
-        const isActiveTarget = isActive && listId === vault.id && location.pathname === `/${vault.type === 'movies' ? 'movies' : 'tvshows'}`;
-        return `vv-nav-link${isActiveTarget ? ' active' : ''}`;
-    };
-
     const customVaultDropdownClass = (vault) => ({ isActive }) => {
         const listId = new URLSearchParams(location.search).get('list');
         const isActiveTarget = isActive && listId === vault.id && location.pathname === `/${vault.type === 'movies' ? 'movies' : 'tvshows'}`;
         return `dropdown-item${isActiveTarget ? ' active' : ''}`;
     };
+
+    const vaultsLinkClass = ({ isActive }) => {
+        const onVaultPage = location.pathname === '/vaults' || location.pathname === '/movies' || location.pathname === '/tvshows';
+        return `vv-nav-link dropdown-toggle${(isActive || onVaultPage) ? ' active' : ''}`;
+    };
+
+
+
 
     const renderAuthButton = () => {
         if (authLoading) {
@@ -174,18 +163,9 @@ const Navbar = () => {
 
     return (
         <>
-            <nav className="navbar sticky-top vv-nav navbar-bg px-0 py-0">
+            <nav className="navbar sticky-top vv-nav navbar-bg">
                 <div className="vv-nav-inner">
-                    <button
-                        className="vv-nav-icon d-lg-none"
-                        onClick={() => setMobileOpen(o => !o)}
-                        aria-label="Toggle navigation menu"
-                        aria-expanded={mobileOpen}
-                    >
-                        {mobileOpen ? '×' : '≡'}
-                    </button>
-
-                    <NavLink to="/" className="vv-nav-brand" onClick={handleNavClick}>
+                    <NavLink to="/" className="vv-nav-brand">
                         <span>ViewVault</span>
                     </NavLink>
 
@@ -219,16 +199,18 @@ const Navbar = () => {
                             onPointerEnter={(e) => handleDropdownEnter(e, 'vaults')}
                             onPointerLeave={handleDropdownLeave}
                         >
-                            <button
-                                className={vaultsToggleClass()}
-                                type="button"
+                            <NavLink
+                                to="/vaults"
+                                className={vaultsLinkClass}
                                 aria-haspopup="true"
                                 aria-expanded={openDropdown === 'vaults'}
-                                onClick={() => toggleDropdown('vaults')}
+                                onClick={closeDropdowns}
                             >
                                 My Vaults
-                            </button>
+                            </NavLink>
                             <ul className={`dropdown-menu vv-dropdown-scroll${openDropdown === 'vaults' ? ' show' : ''}`}>
+                                <li><NavLink to="/vaults" className="dropdown-item" onClick={closeDropdowns}>All Vaults</NavLink></li>
+                                <li><hr className="dropdown-divider" /></li>
                                 <li><NavLink to="/movies" className={defaultVaultDropdownClass('movies')} onClick={closeDropdowns}>Movies</NavLink></li>
                                 <li><NavLink to="/tvshows" className={defaultVaultDropdownClass('tvshows')} onClick={closeDropdowns}>TV Shows</NavLink></li>
                                 <li><hr className="dropdown-divider" /></li>
@@ -285,42 +267,6 @@ const Navbar = () => {
                         {renderAuthButton()}
                     </div>
                 </div>
-
-                {mobileOpen && (
-                    <div className="topnav-mobile vv-nav-mobile d-lg-none">
-                        <div className="vv-nav-mobile-sep">Search</div>
-                        <NavLink to="/searchmovie" className={navLinkClass} onClick={handleNavClick}>Search Movies</NavLink>
-                        <NavLink to="/searchtv" className={navLinkClass} onClick={handleNavClick}>Search TV</NavLink>
-                        <div className="vv-nav-mobile-sep">Tools</div>
-                        <NavLink to="/movienyte" className={navLinkClass} onClick={handleNavClick}>MovieNyte</NavLink>
-                        <div className="vv-nav-mobile-sep">My Vaults</div>
-                        <NavLink to="/movies" className={defaultVaultLinkClass('movies')} onClick={handleNavClick}>Movies</NavLink>
-                        <NavLink to="/tvshows" className={defaultVaultLinkClass('tvshows')} onClick={handleNavClick}>TV Shows</NavLink>
-                        {customVaults.length > 0 ? (
-                            customVaults.map(vault => (
-                                <NavLink
-                                    key={vault.id}
-                                    to={`/${vault.type === 'movies' ? 'movies' : 'tvshows'}?list=${vault.id}`}
-                                    className={customVaultLinkClass(vault)}
-                                    onClick={handleNavClick}
-                                >
-                                    {vault.name}
-                                </NavLink>
-                            ))
-                        ) : (
-                            <div className="vv-nav-mobile-empty">
-                                {uid ? 'No custom vaults yet' : 'Log in to see your vaults'}
-                            </div>
-                        )}
-                        <button
-                            className="vv-btn vv-btn--primary mt-2"
-                            onClick={() => { setCreateError(""); setShowCreateModal(true); setMobileOpen(false); }}
-                            disabled={!uid}
-                        >
-                            + New Vault
-                        </button>
-                    </div>
-                )}
             </nav>
 
             {showCreateModal && (

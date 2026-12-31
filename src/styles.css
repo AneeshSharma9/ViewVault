@@ -551,7 +551,7 @@ html.dark-mode .btn-close {
 .vv-nav.navbar-bg {
   background: var(--vv-surface);
   border-bottom: 1px solid var(--vv-rule);
-  padding: 0.65rem 1.5rem;
+  padding: 0.5rem 0;
   box-shadow: none;
 }
 
@@ -562,6 +562,7 @@ html.dark-mode .btn-close {
   width: 100%;
   max-width: var(--vv-max);
   margin: 0 auto;
+  padding: 0 1.5rem;
 }
 
 .vv-nav-brand {
@@ -682,7 +683,7 @@ html.dark-mode .btn-close {
   font-family: var(--vv-font-mono);
   font-size: 0.72rem;
   letter-spacing: 0.04em;
-  padding: 0.4rem 0.5rem;
+  padding: 0.4rem 0 0.4rem 0.5rem;
   cursor: pointer;
   white-space: nowrap;
 }
@@ -781,12 +782,308 @@ html.dark-mode .btn-close {
 }
 
 /* ----------------------------------------------------------------------------
+   5B. MOBILE FLOATING BOTTOM NAV
+   ---------------------------------------------------------------------------- */
+.vv-main {
+  min-width: 0;
+}
+
+.vv-mobile-bottom-nav {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 1040;
+  display: flex;
+  gap: 0.2rem;
+  margin: 0 0.75rem;
+  padding: 0.45rem 0.45rem calc(0.45rem + env(safe-area-inset-bottom) / 2);
+  background: color-mix(in srgb, var(--vv-surface) 88%, transparent);
+  border: 1px solid color-mix(in srgb, var(--vv-rule) 85%, transparent);
+  border-radius: 1.35rem;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.1);
+  backdrop-filter: blur(16px) saturate(120%);
+  -webkit-backdrop-filter: blur(16px) saturate(120%);
+}
+
+.vv-mobile-tab {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.2rem;
+  padding: 0.6rem 0.25rem;
+  border: 0;
+  border-radius: 0.9rem;
+  background: transparent;
+  color: var(--vv-muted);
+  text-decoration: none;
+  font-family: var(--vv-font-mono);
+  font-size: 0.62rem;
+  letter-spacing: 0.03em;
+  line-height: 1;
+  cursor: pointer;
+  transition: background-color 150ms ease, color 150ms ease, transform 120ms ease;
+}
+
+.vv-mobile-tab:hover {
+  color: var(--vv-ink);
+  text-decoration: none;
+}
+
+.vv-mobile-tab:active {
+  transform: scale(0.96);
+}
+
+.vv-mobile-tab.is-active {
+  background: var(--vv-surface-alt);
+  color: var(--vv-accent);
+}
+
+.vv-mobile-tab-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+}
+
+.vv-mobile-tab-icon svg {
+  width: 20px;
+  height: 20px;
+  display: block;
+}
+
+.vv-mobile-tab-label {
+  white-space: nowrap;
+}
+
+/* Search picker sheet */
+.vv-mobile-search-sheet {
+  position: fixed;
+  inset: 0;
+  z-index: 1050;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+}
+
+.vv-mobile-search-sheet-backdrop {
+  position: absolute;
+  inset: 0;
+  border: 0;
+  background: rgba(23, 22, 20, 0.28);
+  padding: 0;
+}
+
+.vv-mobile-search-sheet-panel {
+  position: relative;
+  width: min(100%, 640px);
+  margin: 0 0.75rem calc(5.6rem + env(safe-area-inset-bottom) / 2);
+  padding: 0.75rem 1rem 1rem;
+  background: var(--vv-surface);
+  border: 1px solid var(--vv-rule);
+  border-radius: 1.25rem;
+  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.16);
+}
+
+.vv-mobile-search-sheet-handle {
+  width: 2.25rem;
+  height: 3px;
+  margin: 0 auto 0.9rem;
+  border-radius: 999px;
+  background: var(--vv-rule);
+}
+
+.vv-mobile-search-sheet-kicker {
+  margin-bottom: 0.35rem;
+}
+
+.vv-mobile-search-sheet-title {
+  font-family: var(--vv-font-display);
+  font-size: 1.7rem;
+  line-height: 1.15;
+  margin: 0 0 1rem;
+  color: var(--vv-ink);
+}
+
+.vv-mobile-search-sheet-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+}
+
+.vv-mobile-search-option {
+  display: flex;
+  align-items: center;
+  gap: 0.9rem;
+  width: 100%;
+  padding: 0.9rem 0.9rem;
+  border: 1px solid var(--vv-rule);
+  border-radius: 0.9rem;
+  background: var(--vv-surface);
+  color: var(--vv-ink);
+  text-align: left;
+  cursor: pointer;
+  transition: background-color 150ms ease, border-color 150ms ease, transform 120ms ease;
+}
+
+.vv-mobile-search-option:hover {
+  background: var(--vv-surface-alt);
+}
+
+.vv-mobile-search-option:active {
+  transform: scale(0.99);
+}
+
+.vv-mobile-search-option.is-active {
+  border-color: var(--vv-accent);
+  background: color-mix(in srgb, var(--vv-accent) 6%, var(--vv-surface));
+}
+
+.vv-mobile-search-option-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2.25rem;
+  height: 2.25rem;
+  flex-shrink: 0;
+  border-radius: 0.7rem;
+  background: var(--vv-surface-alt);
+  font-size: 1.1rem;
+}
+
+.vv-mobile-search-option-text {
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+  min-width: 0;
+}
+
+.vv-mobile-search-option-name {
+  font-family: var(--vv-font-body);
+  font-size: 0.95rem;
+  font-weight: 500;
+  color: var(--vv-ink);
+}
+
+.vv-mobile-search-option-desc {
+  font-family: var(--vv-font-body);
+  font-size: 0.78rem;
+  color: var(--vv-muted);
+}
+
+/* ----------------------------------------------------------------------------
    6. PAGE FRAME & TOOLBAR
    ---------------------------------------------------------------------------- */
 .vv-page {
   max-width: var(--vv-max);
   margin: 0 auto;
   padding: 0 1.5rem 4rem;
+}
+
+@media (max-width: 991.98px) {
+  .vv-page,
+  .vv-landing {
+    padding-bottom: calc(6.5rem + env(safe-area-inset-bottom));
+  }
+}
+
+/* Vaults index page */
+.vv-vaults-section {
+  padding: 1.5rem 0 0;
+}
+
+.vv-vaults-section + .vv-vaults-section {
+  margin-top: 0.5rem;
+  border-top: 1px solid var(--vv-rule);
+}
+
+.vv-vaults-section-head {
+  margin-bottom: 0.85rem;
+}
+
+.vv-section-title {
+  font-family: var(--vv-font-display);
+  font-size: 1.7rem;
+  line-height: 1.2;
+  margin: 0;
+  color: var(--vv-ink);
+}
+
+.vv-vaults-groups {
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+}
+
+.vv-vaults-group-label {
+  margin-bottom: 0.6rem;
+}
+
+.vv-vault-list {
+  display: flex;
+  flex-direction: column;
+  border-top: 1px solid var(--vv-rule);
+}
+
+.vv-vault-list-item {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: 0.9rem;
+  padding: 1rem 0;
+  border-bottom: 1px solid var(--vv-rule);
+  color: var(--vv-ink);
+  text-decoration: none;
+  transition: background-color 150ms ease, color 150ms ease;
+}
+
+.vv-vault-list-item:hover {
+  color: var(--vv-accent);
+  text-decoration: none;
+}
+
+.vv-vault-list-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2rem;
+  font-size: 1rem;
+}
+
+.vv-vault-list-name {
+  font-family: var(--vv-font-body);
+  font-size: 1rem;
+  font-weight: 500;
+  color: inherit;
+  min-width: 0;
+}
+
+.vv-vault-list-meta {
+  font-family: var(--vv-font-mono);
+  font-size: 0.68rem;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--vv-muted);
+  white-space: nowrap;
+}
+
+.vv-vault-list-arrow {
+  color: var(--vv-muted);
+  font-size: 0.95rem;
+  transition: transform 150ms ease, color 150ms ease;
+}
+
+.vv-vault-list-item:hover .vv-vault-list-arrow {
+  color: var(--vv-accent);
+  transform: translateX(2px);
+}
+
+.vv-vaults-footer-note {
+  padding-top: 1.5rem;
 }
 
 .vv-page-head {
@@ -1893,6 +2190,19 @@ html.dark-mode .btn-close {
   border-color: var(--vv-ink);
 }
 
+/* Clear the floating bottom nav where it is shown (below lg). */
+@media (max-width: 991.98px) {
+  .vv-floating-add {
+    bottom: calc(5.75rem + env(safe-area-inset-bottom) / 2);
+    z-index: 1045;
+  }
+
+  .vv-scroll-controls {
+    bottom: calc(9.75rem + env(safe-area-inset-bottom) / 2);
+    z-index: 1045;
+  }
+}
+
 .vv-footer {
   border-top: 1px solid var(--vv-rule);
   padding: 1.5rem;
@@ -1977,12 +2287,13 @@ html.dark-mode .btn-close {
 }
 
 @media (max-width: 576px) {
-  .vv-nav.navbar-bg {
-    padding: 0.6rem 1rem;
-  }
-
   .vv-nav-inner {
     padding: 0 1rem;
+    gap: 0.75rem;
+  }
+
+  .vv-nav-brand {
+    font-size: 1.4rem;
   }
 
   .vv-page,
